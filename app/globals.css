@@ -1,0 +1,4 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+:root {color-scheme:light} .dark {color-scheme:dark} body {font-family:var(--font-manrope),sans-serif} * {scrollbar-width:thin} @keyframes floatGlow {0%,100%{transform:translate(0,0)}50%{transform:translate(16px,-20px)}} .glow-motion{animation:floatGlow 12s ease-in-out infinite}
