@@ -101,3 +101,13 @@ With the provided `.env.local` (`mongodb://127.0.0.1:27017`), the app runs witho
 - The order modal displays a live estimated price based on selected bag quantity.
 
 The local standalone MongoDB configuration in `.env.local` remains unchanged. Existing application behavior outside the requested changes was retained.
+
+
+Paste these on .env.local
+MONGODB_URI=mongodb://127.0.0.1:27017
+MONGODB_DB=FeedMill
+SESSION_SECRET=replace-with-at-least-32-random-characters
+
+# For local HTTP testing, use false. Production HTTPS should use true.
+COOKIE_SECURE=false
+
