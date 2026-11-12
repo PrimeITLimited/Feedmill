@@ -104,10 +104,12 @@ The local standalone MongoDB configuration in `.env.local` remains unchanged. Ex
 
 
 Paste these on .env.local
+
 MONGODB_URI=mongodb://127.0.0.1:27017
+
 MONGODB_DB=FeedMill
+
 SESSION_SECRET=replace-with-at-least-32-random-characters
 
-# For local HTTP testing, use false. Production HTTPS should use true.
 COOKIE_SECURE=false
 
