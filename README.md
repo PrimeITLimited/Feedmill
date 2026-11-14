@@ -27,15 +27,12 @@ Dealers: `one@mail.com`, `two@mail.com`, `three@mail.com`, `four@mail.com`, `fiv
 
 ## Architecture
 
-- `app/page.jsx`: server-rendered login/dashboard switch.
-- `app/actions.js`: authenticated server actions and transactional business logic.
-- `lib/db.js`: SQLite schema and singleton connection.
-- `lib/auth.js`: signed HTTP-only session cookies and authorization.
-- `lib/queries.js`: scoped dashboard queries.
-- `components/Dashboard.jsx`: role-aware dashboard, tables, tabs and modal orchestration.
-- `components/Forms.jsx`: reusable user/product/order/payment forms.
-- `components/UI.jsx`: shared dialog and form primitives.
-- `scripts/seed.cjs`: idempotent starter records.
+- `src/app/`: App Router pages, global styles, and server actions.
+- `src/components/`: reusable components grouped by feature (`auth`, `dashboard`, `forms`, and `ui`).
+- `src/lib/`: database access, authentication, and dashboard queries.
+- `src/scripts/`: database checks and seed data scripts.
+- `src/tests/`: Node.js test suite.
+- Root-level files contain framework configuration, package metadata, and local environment configuration.
 
 ## Notes
 
@@ -45,11 +42,9 @@ The UI uses Manrope and Sora through `next/font/google`, requiring font access d
 
 Uses Node.js built-in `node:sqlite` instead of `better-sqlite3`. This avoids missing native addon binaries on Node.js 26. When replacing an existing project, remove the old `node_modules` and lockfile before running `npm install`. No Node version change or C++ build tools are needed.
 
-
 ## Fix for Next.js Server/Client serialization errors
 
 The `lib/sqlite.js` adapter converts SQLite query rows into plain JavaScript objects. This resolves the Next.js error `Only plain objects ... can be passed to Client Components from Server Components` for dashboard data, products, and user rows. No database reset is required.
-
 
 ## Update: IDs, profile, filters and floating navigation
 
@@ -61,11 +56,9 @@ The `lib/sqlite.js` adapter converts SQLite query rows into plain JavaScript obj
 - The top navigation bar has been removed. Desktop navigation is a floating island-style sidebar; mobile uses bottom navigation.
 - Demo stock reservations, cancellations and payments remain unchanged.
 
-
 ### Login troubleshooting
 
 After importing users from MongoDB Compass, run `npm run seed` to assign missing internal numeric IDs without replacing existing passwords. Use the password associated with the imported account (the seed does not reset it). For local HTTP development, set `COOKIE_SECURE=false` in `.env.local` and restart `npm run dev`. The session uses the MongoDB document `_id` to identify accounts reliably. Check that `MONGODB_DB` matches the database you imported into (database names are case-sensitive).
-
 
 ## User-management crash fix
 
@@ -78,11 +71,9 @@ The desktop sidebar now has a 12px corner radius. The supplied `.env.local`
 uses the requested local standalone MongoDB URI. **Order and payment writes
 still require a replica set**, because they use multi-document transactions.
 
-
 ## Standalone MongoDB support
 
 With the provided `.env.local` (`mongodb://127.0.0.1:27017`), the app runs without requiring a replica set. Orders reserve stock with conditional updates; failed order creation attempts compensating cleanup. Payment verification conditionally updates the balance and records a separate payment document, with compensating cleanup on failure. **These compensations are not equivalent to MongoDB multi-document atomic transactions**, especially if the server crashes mid-operation. For production, use a replica set and run `npm run check:db` regularly.
-
 
 ## Dashboard counting rules
 
@@ -102,7 +93,6 @@ With the provided `.env.local` (`mongodb://127.0.0.1:27017`), the app runs witho
 
 The local standalone MongoDB configuration in `.env.local` remains unchanged. Existing application behavior outside the requested changes was retained.
 
-
 Paste these on .env.local
 
 MONGODB_URI=mongodb://127.0.0.1:27017
@@ -112,4 +102,3 @@ MONGODB_DB=FeedMill
 SESSION_SECRET=replace-with-at-least-32-random-characters
 
 COOKIE_SECURE=false
-
