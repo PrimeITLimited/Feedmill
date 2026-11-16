@@ -37,6 +37,7 @@ import {
   UserForm,
 } from '../forms/Forms';
 import { date, Empty, Modal, money, Primary, Status } from '../ui/UI';
+import ActivityNotifications from './ActivityNotifications';
 const adminTabs = [
   ['overview', 'Overview', LayoutDashboard],
   ['users', 'Users', Users],
@@ -312,7 +313,8 @@ function BalanceChart({ orders, paid }) {
 export default function Dashboard({ initial, initialTab = 'overview' }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [data, setData] = useState(initial),
+  const [notificationCounts, setNotificationCounts] = useState({}),
+    [data, setData] = useState(initial),
     [tab, setTab] = useState(initialTab),
     [modal, setModal] = useState(null),
     [search, setSearch] = useState(''),
@@ -326,6 +328,11 @@ export default function Dashboard({ initial, initialTab = 'overview' }) {
     superAdmin = data.user.role === 'admin',
     tabs = admin ? adminTabs : dealerTabs;
   function navigate(nextTab, nextFilter = 'all') {
+    if (notificationCounts[nextTab]) {
+      fetch('/api/activity-notifications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ section: nextTab }) })
+        .then((response) => { if (response.ok) setNotificationCounts((previous) => ({ ...previous, [nextTab]: 0 })); })
+        .catch(() => {});
+    }
     setTab(nextTab);
     setSearch('');
     setFilter(nextFilter);
@@ -513,6 +520,7 @@ export default function Dashboard({ initial, initialTab = 'overview' }) {
   const openProduct = (p) => setModal({ type: 'productDetails', item: p });
   return (
     <div className="min-h-screen flex bg-[#f4f4f6] dark:bg-[#15161b]">
+
       <aside className="hidden md:flex w-[72px] fixed top-5 bottom-5 left-5 bg-white/95 dark:bg-[#222329]/95 backdrop-blur-xl border border-gray-100 dark:border-white/10 shadow-xl rounded-[12px] flex-col items-center py-6 z-30">
         <div className="font-display font-black text-2xl text-accent-600 mb-12 tracking-tighter">
           M<span className="text-gray-800 dark:text-white">.</span>
@@ -526,9 +534,10 @@ export default function Dashboard({ initial, initialTab = 'overview' }) {
               onClick={() => {
                 navigate(id);
               }}
-              className={`w-full h-12 rounded-xl flex items-center justify-center transition-colors ${tab === id ? 'bg-accent-100 text-accent-600 dark:bg-accent-500/20' : 'text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10'}`}
+              className={`relative w-full h-12 rounded-xl flex items-center justify-center transition-colors ${tab === id ? 'bg-accent-100 text-accent-600 dark:bg-accent-500/20' : 'text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10'}`}
             >
               <Icon size={20} />
+              {!!notificationCounts[id] && <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">{notificationCounts[id] > 20 ? '20+' : notificationCounts[id]}</span>}
             </button>
           ))}
         </div>
@@ -571,7 +580,8 @@ export default function Dashboard({ initial, initialTab = 'overview' }) {
                     }[tab]}
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-2 items-center">
+              <ActivityNotifications onNavigate={navigate} onCountsChange={setNotificationCounts} />
               {superAdmin && ['overview', 'users'].includes(tab) && (
                 <Primary
                   type="button"
@@ -1395,9 +1405,10 @@ export default function Dashboard({ initial, initialTab = 'overview' }) {
               navigate(id);
               window.scrollTo(0, 0);
             }}
-            className={`min-w-0 flex-1 flex flex-col items-center gap-1 p-1 rounded-xl ${tab === id ? 'text-accent-600' : 'text-gray-400'}`}
+            className={`relative min-w-0 flex-1 flex flex-col items-center gap-1 p-1 rounded-xl ${tab === id ? 'text-accent-600' : 'text-gray-400'}`}
           >
             <Icon size={19} />
+            {!!notificationCounts[id] && <span className="absolute top-0 right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-red-600 text-white text-[9px] font-bold flex items-center justify-center">{notificationCounts[id] > 20 ? '20+' : notificationCounts[id]}</span>}
             <span className="text-[9px] font-bold truncate max-w-full">
               {label}
             </span>
