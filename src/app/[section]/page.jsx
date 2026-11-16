@@ -1,12 +1,27 @@
 import { notFound, redirect } from 'next/navigation';
+import Dashboard from '../../components/dashboard/Dashboard';
 import { currentUser } from '../../lib/auth';
 import { dashboardData } from '../../lib/queries';
-import Dashboard from '../../components/Dashboard';
 
 export const dynamic = 'force-dynamic';
 
-const staffSections = ['dashboard', 'users', 'products', 'orders', 'payments', 'stats', 'profile'];
-const customerSections = ['dashboard', 'products', 'orders', 'payments', 'history', 'profile'];
+const staffSections = [
+  'dashboard',
+  'users',
+  'products',
+  'orders',
+  'payments',
+  'stats',
+  'profile',
+];
+const customerSections = [
+  'dashboard',
+  'products',
+  'orders',
+  'payments',
+  'history',
+  'profile',
+];
 
 export default async function SectionPage({ params }) {
   const { section } = await params;

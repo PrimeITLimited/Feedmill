@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
+import Login from '../components/auth/Login';
 import { currentUser } from '../lib/auth';
-import Login from '../components/Login';
 
 export const dynamic = 'force-dynamic';
 
