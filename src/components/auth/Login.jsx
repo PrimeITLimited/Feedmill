@@ -2,6 +2,8 @@
 import { ArrowRight, Eye, EyeOff, LockKeyhole } from 'lucide-react';
 import { useState } from 'react';
 import { forgotPassword, login } from '../../app/actions';
+import Image from "next/image";
+import logo from '../assets/logoT.png';
 export default function Login() {
   const [identifier, setIdentifier] = useState(''),
     [password, setPassword] = useState(''),
@@ -30,6 +32,15 @@ export default function Login() {
             <h1 className="font-display text-3xl sm:text-4xl tracking-tight leading-tight max-w-sm">
               Everything your business needs, in one place.
             </h1>
+            {/* Corrected Logo */}
+            <Image
+              src={logo}
+              alt="Rupsha Khulna Feed Mills Limited"
+              width={180}
+              height={180}
+              className="w-32 sm:w-80 text-center h-auto object-contain mt-6 pl-45 bg-transparent"
+              priority
+            />
           </div>
           <div className="relative">
             <p className="text-sm text-white/70 mb-4">
