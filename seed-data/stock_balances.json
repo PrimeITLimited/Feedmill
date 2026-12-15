@@ -1,0 +1,122 @@
+[
+  {
+    "location_code": "FACTORY-001",
+    "product_id": 1,
+    "on_hand_bags": 1178,
+    "reserved_bags": 32
+  },
+  {
+    "location_code": "FACTORY-001",
+    "product_id": 2,
+    "on_hand_bags": 1250,
+    "reserved_bags": 44
+  },
+  {
+    "location_code": "FACTORY-001",
+    "product_id": 3,
+    "on_hand_bags": 1087,
+    "reserved_bags": 10
+  },
+  {
+    "location_code": "FACTORY-001",
+    "product_id": 4,
+    "on_hand_bags": 1239,
+    "reserved_bags": 72
+  },
+  {
+    "location_code": "FACTORY-001",
+    "product_id": 5,
+    "on_hand_bags": 1246,
+    "reserved_bags": 52
+  },
+  {
+    "location_code": "FACTORY-001",
+    "product_id": 6,
+    "on_hand_bags": 1357,
+    "reserved_bags": 25
+  },
+  {
+    "location_code": "FACTORY-001",
+    "product_id": 7,
+    "on_hand_bags": 1328,
+    "reserved_bags": 20
+  },
+  {
+    "location_code": "FACTORY-001",
+    "product_id": 8,
+    "on_hand_bags": 1145,
+    "reserved_bags": 59
+  },
+  {
+    "location_code": "FACTORY-001",
+    "product_id": 9,
+    "on_hand_bags": 1308,
+    "reserved_bags": 36
+  },
+  {
+    "location_code": "FACTORY-001",
+    "product_id": 10,
+    "on_hand_bags": 1130,
+    "reserved_bags": 0
+  },
+  {
+    "location_code": "FACTORY-001",
+    "product_id": 11,
+    "on_hand_bags": 1265,
+    "reserved_bags": 120
+  },
+  {
+    "location_code": "FACTORY-001",
+    "product_id": 12,
+    "on_hand_bags": 1288,
+    "reserved_bags": 87
+  },
+  {
+    "location_code": "FACTORY-001",
+    "product_id": 13,
+    "on_hand_bags": 1170,
+    "reserved_bags": 86
+  },
+  {
+    "location_code": "FACTORY-001",
+    "product_id": 14,
+    "on_hand_bags": 1142,
+    "reserved_bags": 6
+  },
+  {
+    "location_code": "FACTORY-001",
+    "product_id": 15,
+    "on_hand_bags": 1326,
+    "reserved_bags": 0
+  },
+  {
+    "location_code": "FACTORY-001",
+    "product_id": 16,
+    "on_hand_bags": 1270,
+    "reserved_bags": 10
+  },
+  {
+    "location_code": "FACTORY-001",
+    "product_id": 17,
+    "on_hand_bags": 1312,
+    "reserved_bags": 26
+  },
+  {
+    "location_code": "FACTORY-001",
+    "product_id": 18,
+    "on_hand_bags": 1211,
+    "reserved_bags": 96
+  },
+  {
+    "location_code": "FACTORY-001",
+    "product_id": 19,
+    "on_hand_bags": 1231,
+    "reserved_bags": 12
+  },
+  {
+    "location_code": "FACTORY-001",
+    "product_id": 20,
+    "on_hand_bags": 1121,
+    "reserved_bags": 0
+  }
+]

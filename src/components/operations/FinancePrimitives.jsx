@@ -1,0 +1,11 @@
+'use client';
+import { cloneElement, isValidElement } from 'react';
+export const inputStyle = 'w-full rounded-xl border border-border dark:border-white/15 bg-transparent px-3 py-2.5 text-sm';
+export const buttonStyle = 'btn-primary';
+export function Panel({ title, children }) { return <section className="rounded-[20px] bg-surface shadow-soft p-5 sm:p-6 space-y-4"><h2 className="font-semibold text-lg">{title}</h2>{children}</section>; }
+export function List({ headers, rows, render, query, setQuery, page, setPage, hideSearch = false }) {
+  const found = rows.filter(x => JSON.stringify(x).toLowerCase().includes(query.toLowerCase()));
+  const max = Math.max(1,Math.ceil(found.length/10));
+  return <>{!hideSearch && <input aria-label="Search records" className={inputStyle} placeholder="Search customer, reference or ID…" value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/>}<div className="overflow-x-auto min-w-0 max-w-full"><table className="text-left text-xs w-max min-w-full table-auto whitespace-nowrap"><thead><tr className="border-b text-secondary"><th scope="col" className="px-4 py-3 font-semibold whitespace-nowrap">SL No.</th>{headers.map(h=><th className="py-3 pr-4 whitespace-nowrap" key={h}>{h}</th>)}</tr></thead><tbody>{found.slice((page-1)*10,page*10).map((row,index,rows)=>{const item=render(row,index,rows);return isValidElement(item)&&item.type==='tr'?cloneElement(item,{},<><td className="px-4 py-3 whitespace-nowrap tabular-nums text-muted">{(page - 1) * 10 + index + 1}</td>{item.props.children}</>):item;})}</tbody></table>{!found.length&&<p className="text-center text-muted py-6">No records found.</p>}</div><div className="flex justify-between items-center text-xs text-secondary"><span>{found.length} records · Page {Math.min(page,max)} of {max} · 10 per page</span><div className="flex gap-2"><button className="border rounded-lg p-2 disabled:opacity-30" disabled={page<=1} onClick={()=>setPage(page-1)}>Previous</button><button className="border rounded-lg p-2 disabled:opacity-30" disabled={page>=max} onClick={()=>setPage(page+1)}>Next</button></div></div></>;
+}
+export const cell='px-4 py-3 whitespace-nowrap border-b border-border/60 dark:border-white/5';

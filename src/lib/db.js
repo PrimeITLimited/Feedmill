@@ -1,5 +1,6 @@
 import 'server-only';
 import { MongoClient } from 'mongodb';
+import idCounters from './id-counters.cjs';
 
 const globalStore = globalThis;
 export async function database() {
@@ -33,20 +34,9 @@ export async function collection(name) {
   return (await database()).collection(name);
 }
 export async function nextId(name, session) {
-  const counters = await collection('counters');
-  const result = await counters.findOneAndUpdate(
-    { _id: name },
-    { $inc: { value: 1 } },
-    { upsert: true, returnDocument: 'after', session },
-  );
-  // MongoDB Node driver 6 returns the document directly; older drivers returned {value: document}.
-  const doc =
-    result?.value && typeof result.value === 'object' ? result.value : result;
-  if (!Number.isSafeInteger(doc?.value) || doc.value < 1)
-    throw Error(`Failed to allocate ${name} ID`);
-  return doc.value;
+  return idCounters.allocateId(await database(), name, session);
 }
-export async function audit(actor, action, entity, id, session) {
+export async function audit(actor, action, entity, id, session, details = {}) {
   await (
     await collection('audit_logs')
   ).insertOne(
@@ -55,21 +45,18 @@ export async function audit(actor, action, entity, id, session) {
       action,
       entity,
       entity_id: id,
+      ...details,
       created_at: new Date().toISOString(),
     },
     { session },
   );
 }
-// MongoDB standalone supports normal writes, but not multi-document transactions.
-// Detect deployment before opening a session so local development can proceed.
-// Callers that modify several collections must register compensating writes for
-// standalone failures. Production should use a replica set for true atomicity.
+// ERP posting must be atomic. Standalone MongoDB is deliberately rejected.
 export async function withTransaction(callback) {
   const db = await database();
   const hello = await db.admin().command({ hello: 1 });
-  if (!hello.setName && hello.msg !== 'isdbgrid') {
-    return callback(undefined, true);
-  }
+  if (!hello.setName && hello.msg !== 'isdbgrid')
+    throw Error('ERP requires MongoDB replica set transactions. Configure rs0 before posting.');
   const session = globalStore.__feedmillMongoClient.startSession();
   try {
     return await session.withTransaction(() => callback(session, false), {

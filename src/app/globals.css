@@ -2,13 +2,92 @@
 @tailwind components;
 @tailwind utilities;
 :root {
+  --color-white: #f6f9f7;
+  --color-black: #000000;
+  --color-canvas-dark: #121212;
+  --color-surface-dark: #1B1B1B;
+  --color-dialog-dark: #1F1F1F;
+  --color-control-dark: #242424;
+  --color-login-surface-dark: #1B1B1B;
+  --color-body-canvas-dark: #0A0A0A;
+  --color-foreground-dark: #f6f9f7;
   color-scheme: light;
+  /* brand */
+  --color-primary: #92fd60;          /* lime accent */
+  --color-primary-text: #173d2c;     /* readable lime-green for text/links on white */
+  --color-on-primary: #173d2c;       /* NEW: text on lime */
+  --color-on-brand: #173d2c;         /* text on tinted lime chips */
+  --color-brand-start: #f6f9f7;      /* login gradient */
+  --color-brand-middle: #92fd60;
+  --color-brand-end: #92fd60;
+
+  /* surfaces */
+  --color-body-canvas: #e5eee8;      /* page behind the shell */
+  --color-canvas: #f6f9f7;           /* inside the shell (main area) */
+  --color-surface: #ffffff;          /* cards */
+  --color-sidebar: #f6f9f7;          /* NEW: sidebar + topbar inputs */
+  --color-login-canvas: #f6f9f7;
+  --color-product-surface: #f6f9f7;
+  --color-button-dark: #173d2c;      /* primary button */
+
+  /* text */
+  --color-foreground: #173d2c;
+  --color-neutral: #173d2c;
+  --color-secondary: #456353;
+  --color-muted: #526d5e;
+
+  /* lines */
+  --color-border: #d5e2da;
+  --color-subtle: #eaf2ec;
+
+  /* status / data */
+  --color-success: #28713d;          /* completed, positive trend */
+  --color-positive: #28713d;
+  --color-warning: #E8892B;          /* pending, expenses */
+  --color-danger: #E5604D;           /* declined, negative trend */
+  --color-info: #5B8DEF;             /* approved (keep distinguishable) */
+  --color-delivery: #2F9E8F;
+  --color-notice: #5B8DEF;
+  --color-highlight: #F5EF3A;        /* yellow (savings) */
+  --color-chart: #F5A55A;            /* orange (second series) */
+
+  --shadow-soft: 0 2px 14px rgba(17,17,17,.035);
+  --shadow-float: 0 12px 32px rgba(17,17,17,.10); /* NEW: popovers, modal */
 }
+
 .dark {
   color-scheme: dark;
+  --color-body-canvas: #0A0A0A;
+  --color-canvas: #121212;
+  --color-surface: #1B1B1B;
+  --color-sidebar: #161616;
+  --color-foreground: #f6f9f7;
+  --color-neutral: #f6f9f7;
+  --color-secondary: #A3A3A3;
+  --color-muted: #7A7A7A;
+  --color-border: #2A2A2A;
+  --color-subtle: #202020;
+  --color-primary-text: #92fd60;
+  --color-on-brand: #173d2c;
+  --color-success: #8BD64A;
+  --color-positive: #8BD64A;
+  --color-warning: #F5A55A;
+  --color-danger: #F28B7C;
+  --color-info: #9DB9F5;
+  --color-delivery: #7AD6C8;
+  --color-dialog-dark: #1F1F1F;
+  --color-control-dark: #242424;
+  --color-surface-dark: #1B1B1B;
+  --color-canvas-dark: #121212;
+  --color-body-canvas-dark: #0A0A0A;
+  --color-foreground-dark: #f6f9f7;
+  --color-login-surface-dark: #1B1B1B;
+  --color-button-dark: #173d2c;      /* secondary action remains Move Green */
+  --color-on-primary: #173d2c;
 }
+
 body {
-  font-family: var(--font-manrope), sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
 }
 * {
   scrollbar-width: thin;
@@ -24,4 +103,34 @@ body {
 }
 .glow-motion {
   animation: floatGlow 12s ease-in-out infinite;
+}
+
+.stripe-lime {
+  background-color: var(--color-primary);
+  background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.22) 0 2px, transparent 2px 6px);
+}
+.stripe-orange {
+  background-color: var(--color-chart);
+  background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.28) 0 2px, transparent 2px 6px);
+}
+.hero-card { /* lime card with soft highlight */
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(255,255,255,.28), transparent 60%),
+    repeating-linear-gradient(135deg, rgba(255,255,255,.14) 0 2px, transparent 2px 7px),
+    linear-gradient(135deg, var(--color-primary), var(--color-primary));
+}
+
+.tabular-nums { font-feature-settings: "tnum" 1, "cv11" 1; }
+@media (prefers-reduced-motion: reduce) { .glow-motion { animation: none; } }
+
+@layer components {
+  .btn-primary, .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-4 min-h-10 text-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-canvas;
+    border: 1px solid transparent;
+  }
+  .btn-primary { background: var(--color-primary); color: var(--color-on-primary); }
+  .btn-secondary { background: var(--color-button-dark); color: var(--color-foreground-dark); border-color: var(--color-border); }
+  .btn-primary:hover:not(:disabled), .btn-secondary:hover:not(:disabled) { filter: brightness(.94); }
+  .btn-primary svg, .btn-secondary svg { flex-shrink: 0; }
+  .btn-compact { @apply min-h-8 px-3 text-xs; }
 }

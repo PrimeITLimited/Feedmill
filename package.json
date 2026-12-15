@@ -10,7 +10,9 @@
     "check:db": "node src/scripts/check-db.cjs",
     "test": "node --test src/tests/*.test.cjs",
     "format": "prettier --write \"src/**/*.{js,jsx,cjs,css}\" next.config.mjs postcss.config.mjs tailwind.config.js package.json",
-    "format:check": "prettier --check \"src/**/*.{js,jsx,cjs,css}\" next.config.mjs postcss.config.mjs tailwind.config.js package.json"
+    "format:check": "prettier --check \"src/**/*.{js,jsx,cjs,css}\" next.config.mjs postcss.config.mjs tailwind.config.js package.json",
+    "seed:erp": "node src/scripts/seed-erp.cjs --reset",
+    "check:erp": "node src/scripts/check-erp.cjs"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",

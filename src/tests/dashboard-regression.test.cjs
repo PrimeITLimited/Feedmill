@@ -13,17 +13,13 @@ test('date helper handles missing and invalid values without calling replace on 
 
 test('sidebar has requested 12px corner radius', () => {
   assert.match(
-    read('components/dashboard/Dashboard.jsx'),
+    read('components/dashboard/DesktopSidebar.jsx'),
     /shadow-xl rounded-\[12px\] flex-col/,
   );
 });
 
-test('local MongoDB configuration is included', () => {
-  const env = fs.readFileSync(
-    path.resolve(__dirname, '../../.env.local'),
-    'utf8',
-  );
-  assert.match(env, /^MONGODB_URI=mongodb:\/\/127\.0\.0\.1:27017$/m);
-  assert.match(env, /^MONGODB_DB=FeedMill$/m);
-  assert.match(env, /^COOKIE_SECURE=false$/m);
+test('replica set configuration is documented without shipping secrets', () => {
+  const setup = fs.readFileSync(path.resolve(__dirname, '../../ERP_SETUP.md'), 'utf8');
+  assert.match(setup, /replicaSet=rs0/);
+  assert.match(setup, /MONGODB_DB=FeedMill/);
 });

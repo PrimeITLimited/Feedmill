@@ -18,9 +18,10 @@ test('categories distinguish feed types inside a broad group', () => {
   assert.match(source, /p\.type_species\s*\|\|\s*p\.species/);
 });
 
-test('stock cards are staff-only and customer metric is labelled correctly', () => {
-  const source = read('components/dashboard/Dashboard.jsx');
+test('customer and staff see their own relevant overview metrics', () => {
+  const source = read('components/dashboard/OverviewSection.jsx');
   assert.match(source, /Total customers/);
-  assert.match(source, /\{admin\s*&&/);
-  assert.match(source, /Stock categories/);
+  assert.match(source, /Total credit/);
+  assert.match(source, /Stock units/);
+  assert.doesNotMatch(source, /Stock categories/);
 });

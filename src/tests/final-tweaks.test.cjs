@@ -2,24 +2,20 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const dash = fs.readFileSync(
-  path.join(__dirname, '../components/dashboard/Dashboard.jsx'),
-  'utf8',
-);
-const forms = fs.readFileSync(
-  path.join(__dirname, '../components/forms/Forms.jsx'),
-  'utf8',
-);
+const readComponents = (folder) => {
+  const dir = path.join(__dirname, '../components', folder);
+  return fs.readdirSync(dir).filter(name => name.endsWith('.jsx'))
+    .map(name => fs.readFileSync(path.join(dir, name), 'utf8')).join('\n');
+};
+const dash = readComponents('dashboard');
+const forms = readComponents('forms');
 const route = fs.readFileSync(
   path.join(__dirname, '../app/[section]/page.jsx'),
   'utf8',
 );
 
-test('customer purchases use recorded payments, not order totals', () => {
-  assert.match(
-    dash,
-    /data\.payments\.reduce\(\s*\(s, p\)\s*=>\s*s \+ Number\(p\.amount_cents \|\| 0\),\s*0,?\s*\)/,
-  );
+test('customer paid metric comes from verified receipts', () => {
+  assert.match(dash, /data.stats.received/);
 });
 test('user ID opens customer modal without hover tooltip', () => {
   assert.match(dash, /function CustomerBadge\(\{ record, onClick \}\)/);

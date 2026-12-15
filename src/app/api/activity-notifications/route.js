@@ -30,9 +30,18 @@ export async function GET() {
     const baseline = isId(state.baseline) ? state.baseline : zero;
     const logs = await db.collection('audit_logs').find({ _id: { $gt: new ObjectId(baseline) } }).sort({ _id: -1 }).limit(300).toArray();
     const orderIds = [...new Set(logs.filter((log) => log.entity === 'order').map((log) => Number(log.entity_id)))];
-    const orders = orderIds.length ? await db.collection('orders').find({ id: { $in: orderIds } }, { projection: { id: 1, user_id: 1 } }).toArray() : [];
+    const orders = orderIds.length ? await db.collection('orders').find({ id: { $in: orderIds } }, { projection: { id: 1, user_id: 1, order_code: 1 } }).toArray() : [];
     const owners = new Map(orders.map((order) => [order.id, order.user_id]));
     const staff = ['admin', 'moderator'].includes(user.role);
+    const orderCodes = new Map(orders.map(o=>[o.id,o.order_code]));
+    const productIds = logs.filter(l=>l.entity==='product').map(l=>Number(l.entity_id));
+    const userIds = staff ? logs.filter(l=>l.entity==='user').map(l=>Number(l.entity_id)) : [];
+    const [products,users] = await Promise.all([
+      db.collection('products').find({id:{$in:productIds}},{projection:{id:1,product_code:1,code:1}}).toArray(),
+      db.collection('users').find({id:{$in:userIds}},{projection:{id:1,dealer_code:1,mill_code:1,employee_id:1,username:1}}).toArray()
+    ]);
+    const productCodes = new Map(products.map(p=>[p.id,p.product_code||p.code]));
+    const userCodes = new Map(users.map(u=>[u.id,u.dealer_code||u.mill_code||u.employee_id||u.username]));
     const notifications = logs.filter((log) => {
       if (log.actor_id === user.id || !sectionOf(log)) return false;
       if (staff) return true;
@@ -41,9 +50,13 @@ export async function GET() {
     }).map((log) => {
       const section = sectionOf(log);
       const id = log._id.toString();
-      const message = section === 'payments' ? `Payment verified for order #${log.entity_id}` :
-        section === 'orders' ? `Order #${log.entity_id} — ${log.action}` :
-        section === 'products' ? `Product #${log.entity_id} — ${log.action}` : `User #${log.entity_id} — ${log.action}`;
+      const cancellation = ['cancel','reject','cancel_remaining'].includes(log.action) && log.entity === 'order';
+      const credit = log.credit_transferred_minor || 0;
+      const orderRef = orderCodes.get(Number(log.entity_id)) || 'Order reference unavailable';
+      const cancellationMessage = `${orderRef} — ${log.action === 'cancel_remaining' ? 'remaining goods cancelled' : log.action === 'reject' ? 'rejected' : 'cancelled'}${credit > 0 ? `. BDT ${(credit/100).toFixed(2)} transferred to Credit Balance.` : '.'}`;
+      const message = cancellation ? cancellationMessage : section === 'payments' ? `Payment verified for ${orderRef}` :
+        section === 'orders' ? `${orderRef} — ${log.action}` :
+        section === 'products' ? `${productCodes.get(Number(log.entity_id)) || 'Product reference unavailable'} — ${log.action}` : `${userCodes.get(Number(log.entity_id)) || 'User reference unavailable'} — ${log.action}`;
       return { id, section, message, createdAt: log.created_at, unread: id > (state.read?.[section] || baseline) };
     });
     const counts = Object.fromEntries(sections.map((section) => [section, notifications.filter((n) => n.section === section && n.unread).length]));

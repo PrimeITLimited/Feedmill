@@ -1,7 +1,10 @@
 'use server';
+import { releaseOrderCredit } from '../lib/cancellation-credit';
 import bcrypt from 'bcryptjs';
+import { validateModeratorPhoto } from '../lib/moderator-photo';
+import { validateDealerProfile } from '../lib/dealer-profile';
 import { revalidatePath } from 'next/cache';
-import { database, nextId, audit, withTransaction } from '../lib/db';
+import { database, nextId, audit, withTransaction, plain } from '../lib/db';
 import { requireUser, setSession, clearSession } from '../lib/auth';
 import { dashboardData } from '../lib/queries';
 const fail = (e) => ({
@@ -33,6 +36,7 @@ const manager = ['admin', 'moderator'];
 export async function login(input) {
   try {
     const identifier = clean(input.identifier).toLowerCase();
+    if (!identifier) throw Error('Invalid credentials');
     const d = await database();
     const user = await d.collection('users').findOne({
       $or: [
@@ -70,18 +74,31 @@ export async function saveUser(input) {
   try {
     const actor = await requireUser('admin');
     const d = await database();
-    const name = clean(input.name),
-      email = clean(input.email).toLowerCase();
-    const username = clean(input.username || email.split('@')[0]).toLowerCase();
-    const role = clean(input.role || 'dealer');
-    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-      throw Error('Valid name and email required');
+    const existing = input.id ? await d.collection('users').findOne({id:positiveInt(input.id),role:{$ne:'admin'}}) : null;
+    if(input.id && !existing) throw Error('User not found');
+    const role = existing?.role || clean(input.role || 'dealer');
+    const profile = ['dealer','mill'].includes(role) ? validateDealerProfile(input.dealer_profile, {editing: !!existing}) : null;
+    const name = profile ? profile.organization.name : clean(input.name);
+    const email = (profile ? profile.owner.email : clean(input.email)).toLowerCase();
+    const username = clean(input.username).toLowerCase();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw Error('Invalid email');
+    const phone = profile ? profile.owner.mobile : clean(input.phone), address = profile ? profile.organization.address : clean(input.address);
+    const contact = {name,email:email || null,username,phone,address,...(profile?{dealer_profile:profile}:role==='moderator'?{employee_id:clean(input.employee_id ?? existing?.employee_id),designation:clean(input.designation ?? existing?.designation),...(input.photo !== undefined ? {photo:validateModeratorPhoto(input.photo)} : {})}:{})};
+    if (role === 'moderator' && [contact.employee_id, contact.designation].some(v => v.length > 500)) throw Error('Employment information is too long');
+    const partyContact = {business_name:name,phone,address,...(profile?{bin:profile.organization.bin,tin:profile.organization.tin}:{})};
     if (!/^[a-z0-9._-]{3,40}$/.test(username))
       throw Error(
         'Username must be 3–40 characters (letters, numbers, dot, underscore, hyphen)',
       );
     if (!['dealer', 'mill', 'moderator'].includes(role))
       throw Error('Invalid role');
+    const password = String(input.password || '');
+    const confirmPassword = String(input.confirmPassword || '');
+    if (!existing || password || confirmPassword) {
+      if (password.length < 8) throw Error('Password must be at least 8 characters');
+      if (password !== confirmPassword) throw Error('Passwords do not match');
+    }
+    const newPasswordHash = password ? await bcrypt.hash(password, 12) : null;
     let id;
     if (input.id != null && input.id !== '') {
       id = positiveInt(input.id);
@@ -89,23 +106,24 @@ export async function saveUser(input) {
         .collection('users')
         .findOne({ id, role: { $ne: 'admin' } });
       if (!existing) throw Error('User not found');
+      await withTransaction(async session=>{
       await d.collection('users').updateOne(
         { id },
         {
           $set: {
-            name,
-            email,
-            username,
-            phone: clean(input.phone),
-            address: clean(input.address),
+            ...contact,
+            ...(newPasswordHash ? {password_hash: newPasswordHash} : {}),
             status: input.status === 'inactive' ? 'inactive' : 'active',
           },
-        },
+        }, {session},
       );
+      await d.collection('parties').updateOne({ user_id: id }, { $set: { ...partyContact, status: input.status === 'inactive' ? 'inactive' : 'active' } },{session});
+      await audit(actor.id,'update','user',id,session);
+      });
     } else {
       if (String(input.password || '').length < 8)
         throw Error('Password must be at least 8 characters');
-      const password_hash = await bcrypt.hash(String(input.password), 12);
+      const password_hash = newPasswordHash;
       await withTransaction(async (session) => {
         id = await nextId('users', session);
         let dealer_code = null;
@@ -117,24 +135,26 @@ export async function saveUser(input) {
         await d.collection('users').insertOne(
           {
             id,
-            name,
-            email,
-            username,
+            ...contact,
             role,
             dealer_code,
             password_hash,
-            phone: clean(input.phone),
-            address: clean(input.address),
             status: 'active',
             created_at: now(),
           },
           { session },
         );
+        if (role === 'dealer' || role === 'mill') {
+          await d.collection('parties').insertOne({
+            id, user_id: id, code: dealer_code, ...partyContact,
+            classification: role,
+            location_codes: ['FACTORY-001'], status: 'active', created_at: now(),
+          }, { session });
+        }
         await audit(actor.id, 'create', 'user', id, session);
       });
       return success();
     }
-    await audit(actor.id, 'update', 'user', id);
     return success();
   } catch (e) {
     return fail(e);
@@ -152,6 +172,7 @@ export async function removeUser(id) {
         { $set: { status: 'inactive' } },
       );
     if (!r.matchedCount) throw Error('User not found');
+    await d.collection('parties').updateOne({ user_id: Number(id) }, { $set: { status: 'inactive' } });
     await audit(actor.id, 'deactivate', 'user', Number(id));
     return success();
   } catch (e) {
@@ -244,6 +265,11 @@ export async function saveProduct(input) {
         await d
           .collection('products')
           .updateOne({ id }, { $set: values }, { session });
+        if (stock !== old.stock) {
+          const oldBalance = await d.collection('stock_balances').findOne({ location_code: 'FACTORY-001', product_id: id }, { session });
+          if (!oldBalance || stock < oldBalance.reserved_bags) throw Error('New stock cannot be below reserved stock');
+          await d.collection('stock_balances').updateOne({ _id: oldBalance._id }, { $set: { on_hand_bags: stock } }, { session });
+        }
         if (stock !== old.stock)
           await d.collection('stock_movements').insertOne(
             {
@@ -260,6 +286,7 @@ export async function saveProduct(input) {
         await d
           .collection('products')
           .insertOne({ ...values, id, created_at: now() }, { session });
+        await d.collection('stock_balances').insertOne({ location_code: 'FACTORY-001', product_id: id, on_hand_bags: stock, reserved_bags: 0 }, { session });
         await d.collection('stock_movements').insertOne(
           {
             product_id: id,
@@ -293,9 +320,10 @@ export async function removeProduct(id) {
     return fail(e);
   }
 }
-export async function createOrder(lines) {
+export async function createOrder(lines, destination) {
   try {
     const actor = await requireUser(['dealer', 'mill']);
+    if (typeof destination !== 'string' || !destination.trim() || destination.trim().length > 500) throw Error('Enter a delivery destination (maximum 500 characters)');
     if (!Array.isArray(lines) || !lines.length || lines.length > 50)
       throw Error('Select 1–50 products');
     const d = await database();
@@ -305,48 +333,41 @@ export async function createOrder(lines) {
       for (const line of lines) {
         const id = positiveInt(line.product_id),
           qty = positiveInt(line.quantity);
-        const sum = (merged.get(id) || 0) + qty;
+        const manualPrice = line.unit_price_cents;
+        if (manualPrice !== undefined && (!Number.isSafeInteger(manualPrice) || manualPrice <= 0))
+          throw Error('Enter a valid positive manual price');
+        const previous = merged.get(id);
+        if (previous && previous.manualPrice !== manualPrice)
+          throw Error('Conflicting prices for the same product');
+        const sum = (previous?.qty || 0) + qty;
         if (!Number.isSafeInteger(sum)) throw Error('Quantity too large');
-        merged.set(id, sum);
+        merged.set(id, { qty: sum, manualPrice });
       }
       let total = 0;
       const selected = [];
-      for (const [id, qty] of merged) {
+      for (const [id, { qty, manualPrice }] of merged) {
         const p = await d
           .collection('products')
           .findOne({ id, status: 'active' }, { session });
         if (!p) throw Error(`Product ${id} is unavailable`);
-        const price = Number(p.price_cents),
+        const price = manualPrice ?? Number(p.price_cents),
           stock = Number(p.stock);
         if (!Number.isSafeInteger(price) || price < 0)
           throw Error(`Invalid price for ${p.name}`);
-        if (!Number.isSafeInteger(stock) || stock < qty)
-          throw Error(`Insufficient stock for ${p.name}`);
+        const balance = await d.collection('stock_balances').findOne({ location_code: 'FACTORY-001', product_id: id }, { session });
+        if (!Number.isSafeInteger(stock) || !balance || balance.on_hand_bags - balance.reserved_bags < qty)
+          throw Error(`Insufficient available stock for ${p.name}`);
         total += price * qty;
         if (!Number.isSafeInteger(total)) throw Error('Order amount too large');
-        selected.push({ p, qty });
+        selected.push({ p, qty, price });
       }
       orderId = await nextId('orders', session);
-      const reserved = [];
       try {
-        // Reserve stock first. The conditional update prevents overselling even
-        // when multiple customers place orders simultaneously.
-        for (const { p, qty } of selected) {
-          const r = await d
-            .collection('products')
-            .updateOne(
-              { id: p.id, stock: { $gte: qty }, status: 'active' },
-              { $inc: { stock: -qty, stock_units: -qty } },
-              { session },
-            );
-          if (r.modifiedCount !== 1)
-            throw Error(`Stock changed for ${p.name}. Please retry`);
-          reserved.push({ id: p.id, qty });
-        }
         await d.collection('orders').insertOne(
           {
             id: orderId,
             order_code: `ORDER-${String(orderId).padStart(10, '0')}`,
+            delivery_destination: destination.trim(),
             user_id: actor.id,
             status: 'pending',
             total_cents: total,
@@ -356,7 +377,7 @@ export async function createOrder(lines) {
           },
           { session },
         );
-        for (const { p, qty } of selected) {
+        for (const { p, qty, price } of selected) {
           await d.collection('order_items').insertOne(
             {
               id: await nextId('order_items', session),
@@ -366,39 +387,15 @@ export async function createOrder(lines) {
               feed_code: p.feed_code || p.sku,
               bag_size_kg: p.bag_size_kg,
               quantity: qty,
-              unit_price_cents: p.price_cents,
+              unit_price_cents: price,
+              original_price_cents: Number.isSafeInteger(Number(p.price_cents)) && p.price_cents != null ? Number(p.price_cents) : null,
               price_mrp_per_bag: p.price_mrp_per_bag,
-            },
-            { session },
-          );
-          await d.collection('stock_movements').insertOne(
-            {
-              product_id: p.id,
-              order_id: orderId,
-              change_qty: -qty,
-              reason: 'order reserved',
-              created_at: now(),
             },
             { session },
           );
         }
         await audit(actor.id, 'create', 'order', orderId, session);
       } catch (error) {
-        if (standalone) {
-          // Best-effort cleanup when a standalone multi-write workflow fails.
-          await Promise.allSettled([
-            d.collection('orders').deleteOne({ id: orderId }),
-            d.collection('order_items').deleteMany({ order_id: orderId }),
-            d
-              .collection('stock_movements')
-              .deleteMany({ order_id: orderId, reason: 'order reserved' }),
-            ...reserved.map(({ id, qty }) =>
-              d
-                .collection('products')
-                .updateOne({ id }, { $inc: { stock: qty, stock_units: qty } }),
-            ),
-          ]);
-        }
         throw error;
       }
     });
@@ -423,12 +420,11 @@ export async function updateOrder(id, action) {
           reject: 'rejected',
           cancel: 'cancelled',
         },
-        approved: { deliver: 'delivered' },
+        approved: {},
+        partially_fulfilled: {},
       };
       const status = allowed[o.status]?.[action];
       if (!status) throw Error('This order cannot be changed to that status');
-      if (['rejected', 'cancelled'].includes(status) && (o.paid_cents || 0) > 0)
-        throw Error('Refund recorded payments before rejecting an order');
       const r = await d
         .collection('orders')
         .updateOne(
@@ -438,66 +434,17 @@ export async function updateOrder(id, action) {
         );
       if (r.modifiedCount !== 1)
         throw Error('Order status changed; please refresh');
-      const restored = [];
-      try {
-        if (['rejected', 'cancelled'].includes(status)) {
-          const items = await d
-            .collection('order_items')
-            .find({ order_id: id }, { session })
-            .toArray();
-          for (const item of items) {
-            const result = await d
-              .collection('products')
-              .updateOne(
-                { id: item.product_id },
-                { $inc: { stock: item.quantity, stock_units: item.quantity } },
-                { session },
-              );
-            if (result.modifiedCount !== 1)
-              throw Error(
-                `Product ${item.product_id} is missing; stock cannot be restored`,
-              );
-            restored.push(item);
-            await d.collection('stock_movements').insertOne(
-              {
-                product_id: item.product_id,
-                order_id: id,
-                change_qty: item.quantity,
-                reason: 'order ' + status,
-                created_at: now(),
-              },
-              { session },
-            );
-          }
+      if (status === 'approved') {
+        const items = await d.collection('order_items').find({ order_id: id }, { session }).toArray();
+        for (const item of items) {
+          const balance = await d.collection('stock_balances').findOne({ location_code: 'FACTORY-001', product_id: item.product_id }, { session });
+          if (!balance || balance.on_hand_bags - balance.reserved_bags < item.quantity) throw Error(`Insufficient available stock for ${item.product_name}`);
+          const r = await d.collection('stock_balances').updateOne({ _id: balance._id, reserved_bags: balance.reserved_bags }, { $inc: { reserved_bags: item.quantity } }, { session });
+          if (r.modifiedCount !== 1) throw Error('Stock reservation conflict; retry');
         }
-        await audit(actor.id, action, 'order', id, session);
-      } catch (error) {
-        if (standalone) {
-          await Promise.allSettled(
-            restored.map((item) =>
-              d.collection('products').updateOne(
-                { id: item.product_id },
-                {
-                  $inc: {
-                    stock: -item.quantity,
-                    stock_units: -item.quantity,
-                  },
-                },
-              ),
-            ),
-          );
-          await d
-            .collection('stock_movements')
-            .deleteMany({ order_id: id, reason: 'order ' + status });
-          await d
-            .collection('orders')
-            .updateOne(
-              { id, status },
-              { $set: { status: o.status, updated_at: now() } },
-            );
-        }
-        throw error;
       }
+      if (['rejected','cancelled'].includes(status)) await releaseOrderCredit(d,session,o,actor.id,action);
+      else await audit(actor.id, action, 'order', id, session);
     });
     return success();
   } catch (e) {
@@ -506,73 +453,7 @@ export async function updateOrder(id, action) {
 }
 
 export async function verifyPayment(id, input) {
-  try {
-    const actor = await requireUser(manager),
-      d = await database();
-    id = positiveInt(id);
-    const method = clean(input.method),
-      reference = clean(input.reference),
-      details = clean(input.details),
-      amount = cents(input.amount);
-    if (amount <= 0) throw Error('Amount must be greater than zero');
-    if (
-      !['bKash', 'Nagad', 'Bank transfer', 'Cash', 'Card (demo)'].includes(
-        method,
-      )
-    )
-      throw Error('Select a valid payment method');
-    await withTransaction(async (session, standalone) => {
-      const order = await d.collection('orders').findOne({ id }, { session });
-      if (
-        !order ||
-        !['approved', 'delivered', 'completed'].includes(order.status)
-      )
-        throw Error('Order must be approved first');
-      const due = order.total_cents - (order.paid_cents || 0);
-      if (amount > due) throw Error('Payment exceeds remaining due');
-      const paymentId = await nextId('payments', session);
-      const r = await d
-        .collection('orders')
-        .updateOne(
-          { id, paid_cents: order.paid_cents || 0 },
-          { $inc: { paid_cents: amount }, $set: { updated_at: now() } },
-          { session },
-        );
-      if (r.modifiedCount !== 1) throw Error('Payment balance changed; retry');
-      try {
-        await d.collection('payments').insertOne(
-          {
-            id: paymentId,
-            order_id: order.id,
-            user_id: order.user_id,
-            amount_cents: amount,
-            method,
-            reference: reference || `PAY-${String(paymentId).padStart(8, '0')}`,
-            provider_details: details,
-            status: 'processed',
-            created_at: now(),
-            verified_by: actor.id,
-          },
-          { session },
-        );
-        await audit(actor.id, 'verify payment', 'order', id, session);
-      } catch (error) {
-        if (standalone) {
-          await d.collection('payments').deleteOne({ id: paymentId });
-          await d
-            .collection('orders')
-            .updateOne(
-              { id, paid_cents: (order.paid_cents || 0) + amount },
-              { $inc: { paid_cents: -amount } },
-            );
-        }
-        throw error;
-      }
-    });
-    return success();
-  } catch (e) {
-    return fail(e);
-  }
+  return { error: 'ERP payments are recorded from ERP > Ledger as customer receipts, then manually allocated to posted invoices.' };
 }
 
 export async function payOrder(id, input) {
@@ -588,25 +469,26 @@ export async function forgotPassword() {
 }
 export async function updateProfile(input) {
   try {
-    const actor = await requireUser(),
+    const actor = await requireUser(manager),
       d = await database();
     const name = clean(input.name),
       email = clean(input.email).toLowerCase(),
       username = clean(
         input.username || actor.username || email.split('@')[0],
       ).toLowerCase();
-    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-      throw Error('Valid name and email required');
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+      throw Error('Invalid email');
     if (!/^[a-z0-9._-]{3,40}$/.test(username)) throw Error('Invalid username');
     const current = await d.collection('users').findOne({ id: actor.id });
     if (!current) throw Error('Account not found');
     const changes = {
       name,
-      email,
+      email: email || null,
       username,
       phone: clean(input.phone),
       address: clean(input.address),
     };
+    if (actor.role === 'moderator' && input.photo !== undefined) changes.photo = validateModeratorPhoto(input.photo);
     if (input.password) {
       if (
         !(await bcrypt.compare(
@@ -622,9 +504,73 @@ export async function updateProfile(input) {
     await d
       .collection('users')
       .updateOne({ _id: current._id }, { $set: changes });
+    await d.collection('parties').updateOne({ user_id: actor.id }, { $set: { business_name: name, phone: changes.phone, address: changes.address } });
     await audit(actor.id, 'update profile', 'user', actor.id);
     return success();
   } catch (e) {
     return fail(e);
   }
+}
+
+export async function browseProducts(input = {}) {
+  const user = await requireUser();
+  const collection = (await database()).collection('products');
+  const scope = manager.includes(user.role) ? {} : { status: 'active' };
+  const query = { ...scope };
+  const search = clean(input.search).slice(0, 120);
+  if (search) {
+    const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    query.$or = ['name', 'sku', 'feed_code', 'category', 'category_group', 'type_species'].map(field => ({ [field]: { $regex: escaped, $options: 'i' } }));
+  }
+  if (input.filter === 'In stock') query.stock = { $gt: 0 };
+  else if (input.filter === 'Out of stock') query.stock = { $eq: 0 };
+  else if (typeof input.filter === 'string' && input.filter !== 'all' && input.filter) query.category = input.filter;
+  const sorts = { newest: { created_at: -1, id: -1 }, name: { name: 1, id: -1 }, priceAsc: { price_cents: 1, id: -1 }, priceDesc: { price_cents: -1, id: -1 }, stockAsc: { stock: 1, id: -1 }, stockDesc: { stock: -1, id: -1 } };
+  const [total, categories] = await Promise.all([collection.countDocuments(query), collection.distinct('category', scope)]);
+  const limit = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100].includes(Number(input.limit)) ? Number(input.limit) : 5;
+  const pages = Math.max(1, Math.ceil(total / limit));
+  const requestedPage = Number(input.page);
+  const page = Number.isSafeInteger(requestedPage) && requestedPage >= 1 && requestedPage <= pages ? requestedPage : 1;
+  const products = await collection.find(query).sort(Object.hasOwn(sorts, input.sort) ? sorts[input.sort] : sorts.newest).skip((page - 1) * limit).limit(limit).toArray();
+  return plain({ products, total, pages, page, limit, categories: categories.filter(x => typeof x === 'string').sort() });
+}
+
+export async function cartProducts(ids) {
+  await requireUser(['dealer', 'mill']);
+  const valid = [...new Set((Array.isArray(ids) ? ids : []).map(Number).filter(x => Number.isSafeInteger(x) && x > 0))].slice(0, 50);
+  return plain(await (await database()).collection('products').find({ id: { $in: valid }, status: 'active' }).limit(50).toArray());
+}
+
+export async function browseCustomers(input = {}) {
+  const actor = await requireUser(manager);
+  const collection = (await database()).collection('users');
+  const query = { role: { $in: actor.role === 'admin' ? ['dealer', 'mill', 'moderator'] : ['dealer', 'mill'] } };
+  const search = clean(input.search).slice(0, 120);
+  if (search) {
+    const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    query.$or = ['name', 'email', 'phone', 'address', 'dealer_code', 'mill_code', 'role', 'dealer_profile.owner.name'].map(field => ({ [field]: { $regex: escaped, $options: 'i' } }));
+  }
+  if (['active', 'inactive'].includes(input.filter)) query.status = input.filter;
+  const sorts = { newest: { created_at: -1, id: -1 }, oldest: { created_at: 1, id: 1 }, name: { name: 1, id: -1 }, email: { email: 1, id: -1 } };
+  const total = await collection.countDocuments(query);
+  const limit = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100].includes(Number(input.limit)) ? Number(input.limit) : 5;
+  const pages = Math.max(1, Math.ceil(total / limit));
+  const requested = Number(input.page);
+  const page = Number.isSafeInteger(requested) && requested >= 1 && requested <= pages ? requested : 1;
+  const users = await collection.find(query, { projection: { password_hash: 0, ...(actor.role==='admin'?{}:{dealer_profile:0,photo:0}) } }).sort(Object.hasOwn(sorts, input.sort) ? sorts[input.sort] : sorts.newest).skip((page - 1) * limit).limit(limit).toArray();
+  return plain({ users, total, pages, page, limit });
+}
+
+export async function getDealerProfileForEdit(id) {
+  await requireUser('admin');
+  const user=await (await database()).collection('users').findOne({id:positiveInt(id),role:{$in:['dealer','mill']}},{projection:{dealer_profile:1}});
+  if(!user) throw Error('Customer not found');
+  return plain(user.dealer_profile || {});
+}
+
+export async function getModeratorProfile(id) {
+  await requireUser('admin');
+  const user = await (await database()).collection('users').findOne({id:positiveInt(id),role:'moderator'}, {projection:{_id:0,id:1,name:1,email:1,phone:1,address:1,username:1,employee_id:1,designation:1,status:1,created_at:1,photo:1}});
+  if (!user) throw Error('Moderator not found');
+  return plain(user);
 }

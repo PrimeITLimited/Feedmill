@@ -1,0 +1,4 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {replay,dayKey,carry}=require('../lib/daily-financials.cjs');
+test('Dhaka midnight',()=>assert.equal(dayKey('2026-12-03T18:00:00Z'),'2026-12-04'));
+test('due and global credit coexist, carry clears flows',()=>{const docs=replay({invoices:[{id:1,party_id:1,status:'posted',type:'sale',posted_at:'2026-12-01T00:00:00Z',total_minor:80000,allocated_minor:0}],payments:[{id:1,party_id:1,erp:true,status:'processed',order_id:null,amount_minor:80000,unallocated_minor:80000}],refunds:[],ledger_entries:[{posting_key:'payment:1:credit',effective_at:'2026-12-01T00:00:00Z'}]});assert.equal(docs[0].totals.due_minor,80000);assert.equal(docs[0].totals.global_unadjusted_minor,80000);assert.equal(carry(docs[0])[1].received_minor,0);});

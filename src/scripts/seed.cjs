@@ -1,5 +1,7 @@
+const { syncCounters, allocateId } = require('../lib/id-counters.cjs');
 const { MongoClient } = require('mongodb');
 const bcrypt = require('bcryptjs');
+const { rebuildDailyFinancials } = require('./seed-daily-financials.cjs');
 require('dotenv').config({ path: '.env.local' });
 
 async function main() {
@@ -47,19 +49,6 @@ async function main() {
     const warnings = [];
     // Never update existing users, including their passwords or roles.
     // IDs are allocated from the current maximum, not from the sample row number.
-    const maxExisting = await users
-      .aggregate([
-        { $match: { id: { $type: 'number' } } },
-        { $group: { _id: null, max: { $max: '$id' } } },
-      ])
-      .toArray();
-    let nextUserId = Math.max(
-      Number(maxExisting[0]?.max) || 0,
-      Number(
-        (await db.collection('counters').findOne({ _id: 'users' }))?.value,
-      ) || 0,
-    );
-
     // Imported Compass JSON documents can lack the numeric id required by
     // dashboard queries and order ownership. Backfill IDs without changing
     // credentials, roles, business IDs, or existing user data.
@@ -68,7 +57,7 @@ async function main() {
       .sort({ _id: 1 })
       .toArray();
     for (const user of missingIds) {
-      const id = ++nextUserId;
+      const id = await allocateId(db, 'users');
       await users.updateOne(
         { _id: user._id, $or: [{ id: { $exists: false } }, { id: null }] },
         { $set: { id } },
@@ -97,7 +86,7 @@ async function main() {
       }
       try {
         await users.insertOne({
-          id: ++nextUserId,
+          id: await allocateId(db, 'users'),
           name,
           email,
           username,
@@ -121,23 +110,11 @@ async function main() {
     // Normalize products imported from MongoDB Compass (PDF-based JSON has no
     // numeric id/sku/stock/price_cents). Do not change PDF price fields.
     const products = db.collection('products');
-    const productMax = await products
-      .aggregate([
-        { $match: { id: { $type: 'number' } } },
-        { $group: { _id: null, max: { $max: '$id' } } },
-      ])
-      .toArray();
-    let nextProductId = Math.max(
-      Number(productMax[0]?.max) || 0,
-      Number(
-        (await db.collection('counters').findOne({ _id: 'products' }))?.value,
-      ) || 0,
-    );
     const productDocs = await products.find().sort({ _id: 1 }).toArray();
     let normalized = 0;
     for (const p of productDocs) {
       const patch = {};
-      if (!Number.isSafeInteger(p.id) || p.id < 1) patch.id = ++nextProductId;
+      if (!Number.isSafeInteger(p.id) || p.id < 1) patch.id = await allocateId(db, 'products');
       const sku = String(p.feed_code || p.sku || '')
         .trim()
         .toUpperCase();
@@ -177,13 +154,6 @@ async function main() {
         normalized++;
       }
     }
-    await db
-      .collection('counters')
-      .updateOne(
-        { _id: 'products' },
-        { $max: { value: nextProductId } },
-        { upsert: true },
-      );
     // Imported mill documents use mill_code; the dashboard expects dealer_code
     // as the common business identifier. Preserve the original mill_code too.
     const millsToMigrate = await users
@@ -211,41 +181,13 @@ async function main() {
         console.warn(`Duplicate business code ${code}; skipped`);
       }
     }
-    for (const role of ['dealer', 'mill']) {
-      const prefix = role === 'dealer' ? 'DLR' : 'MILL';
-      const matches = await users
-        .find(
-          { role, dealer_code: { $type: 'string' } },
-          { projection: { dealer_code: 1 } },
-        )
-        .toArray();
-      const max = Math.max(
-        0,
-        ...matches.map((u) =>
-          Number(
-            new RegExp(`^${prefix}-(\\d+)$`).exec(u.dealer_code)?.[1] || 0,
-          ),
-        ),
-      );
-      await db
-        .collection('counters')
-        .updateOne(
-          { _id: 'business_' + role },
-          { $max: { value: max } },
-          { upsert: true },
-        );
-    }
     console.log(
       `Normalized ${normalized} existing product records for the app (no new products imported).`,
     );
-    // $max keeps the counter monotonic across repeated seeds.
-    await db
-      .collection('counters')
-      .updateOne(
-        { _id: 'users' },
-        { $max: { value: nextUserId } },
-        { upsert: true },
-      );
+    await syncCounters(db, { apply: true });
+    if (!(await db.collection('daily_financials').findOne({}, { projection: { _id: 1 } }))) {
+      await rebuildDailyFinancials(client, db);
+    }
     console.log(
       `Seed finished. Created: ${created}, already present by email: ${existing}, skipped due to conflicts: ${skipped}.`,
     );

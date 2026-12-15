@@ -28,48 +28,27 @@ test('MongoDB-only project has no SQLite imports', () => {
   );
 });
 
-test('ID allocator supports MongoDB Node driver 6 document result', async () => {
-  const match = db.match(
-    /export async function nextId\(name, session\) \{([\s\S]*?)\n\}/,
-  );
-  assert.ok(match, 'nextId function present');
-  const body = match[1];
-  let value = 0;
-  const collection = async () => ({
-    findOneAndUpdate: async () => ({ value: ++value }),
-  });
-  const nextId = new Function(
-    'collection',
-    `return async function nextId(name, session) {${body}}`,
-  )(collection);
-  assert.equal(await nextId('orders'), 1);
-  assert.equal(await nextId('orders'), 2);
+test('ID allocator delegates to shared counter helper with transaction session', () => {
+  assert.match(db, /idCounters\.allocateId\(await database\(\), name, session\)/);
 });
 
-test('Order creation records business data and reserves stock', () => {
-  const part = actions
-    .split('export async function createOrder(')[1]
-    .split('export async function updateOrder(')[0];
-  for (const collectionName of [
-    'orders',
-    'order_items',
-    'products',
-    'stock_movements',
-  ]) {
-    assert.match(part, new RegExp(`collection\\('${collectionName}'\\)`));
-  }
+test('ERP order creation records requirements without deducting physical stock', () => {
+  const part = actions.split('export async function createOrder(')[1].split('export async function updateOrder(')[0];
+  assert.match(part, /collection\('orders'\)\.insertOne/);
+  assert.match(part, /collection\('order_items'\)\.insertOne/);
+  assert.match(part, /collection\('stock_balances'\)/);
+  assert.doesNotMatch(part, /\$inc: \{ stock: -qty/);
   assert.match(part, /withTransaction/);
-  assert.match(part, /unit_price_cents:\s*p\.price_cents/);
 });
 
-test('Payments are staff-verified and saved as individual documents', () => {
-  const part = actions
-    .split('export async function verifyPayment(')[1]
-    .split('export async function payOrder(')[0];
-  assert.match(part, /requireUser\(manager\)/);
-  assert.match(part, /collection\('payments'\)\s*\.insertOne/);
-  assert.match(part, /collection\('orders'\)\s*\.updateOne/);
-  assert.match(part, /withTransaction/);
+test('Payment verification is staff-controlled and automatically allocates receipts', () => {
+  const ops = fs.readFileSync(path.join(__dirname, '../app/erp/operations.js'), 'utf8');
+  const erp = fs.readFileSync(path.join(__dirname, '../app/erp/actions.js'), 'utf8');
+  assert.match(ops, /export async function recordOrderPayment/);
+  assert.match(ops, /requireUser\(staff\)/);
+  assert.match(ops, /allocatePartyReceipts/);
+  assert.match(erp, /Any verified money on this party account is automatically applied/);
+  assert.doesNotMatch(erp, /export async function allocateAdvance/);
 });
 
 test('Dealer order modification is disabled', () => {
