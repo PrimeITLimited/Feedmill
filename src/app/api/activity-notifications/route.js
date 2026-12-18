@@ -1,83 +1,41 @@
 import { NextResponse } from 'next/server';
-import { ObjectId } from 'mongodb';
 import { currentUser } from '../../../lib/auth';
-import { database } from '../../../lib/db';
-
-export const dynamic = 'force-dynamic';
-const sections = ['users', 'products', 'orders', 'payments', 'profile'];
-const zero = '000000000000000000000000';
-const isId = (value) => typeof value === 'string' && /^[a-f0-9]{24}$/i.test(value);
-const sectionOf = (log) => log.entity === 'order' ? (log.action === 'verify payment' ? 'payments' : 'orders') : log.entity === 'product' ? 'products' : log.entity === 'user' ? 'users' : null;
-
-async function getState(db, user) {
-  const collection = db.collection('notification_read_states');
-  let state = await collection.findOne({ user_id: user.id });
-  if (!state) {
-    const latest = await db.collection('audit_logs').findOne({}, { sort: { _id: -1 }, projection: { _id: 1 } });
-    const baseline = latest?._id.toString() || zero;
-    await collection.updateOne({ user_id: user.id }, { $setOnInsert: { user_id: user.id, baseline, read: {} } }, { upsert: true });
-    state = await collection.findOne({ user_id: user.id });
-  }
-  return state;
+import { database,withTransaction } from '../../../lib/db';
+import { materializeProductNotices } from '../../../lib/notification-events';
+export const dynamic='force-dynamic';
+const sections={admin:['overview','users','marketers','products','orders','payments','invoices','deliveries','ledger','profile'],moderator:['overview','users','products','orders','payments','invoices','deliveries','ledger','profile'],marketer:['overview','users','customer-sales','profile'],dealer:['overview','products','orders','payments','invoices','ledger','profile'],mill:['overview','products','orders','payments','invoices','ledger','profile']};
+const json=(x,status=200)=>NextResponse.json(x,{status,headers:{'Cache-Control':'private, no-store'}});
+async function visibility(db,user){
+ const query={recipient_id:user.id,section:{$in:sections[user.role]||[]},event_type:{$nin:['payment.requested','payment.rejected','payment.reject_payment_request']}};
+ if(user.role==='marketer'){
+  const [current,applications]=await Promise.all([
+   db.collection('marketer_assignments').distinct('customer_id',{marketer_id:user.id,ended_at:null}),
+   db.collection('users').distinct('id',{introduced_by:user.id,status:{$in:['pending_approval','rejected']}})
+  ]);
+  query.$or=[
+   {entity_type:'user',entity_id:user.id},
+   {entity_type:'user',entity_id:{$in:[...current,...applications]}},
+   {event_type:'marketer.reassigned'}
+  ];
+ }
+ return query;
 }
-
-export async function GET() {
-  const user = await currentUser();
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  try {
-    const db = await database();
-    const state = await getState(db, user);
-    const baseline = isId(state.baseline) ? state.baseline : zero;
-    const logs = await db.collection('audit_logs').find({ _id: { $gt: new ObjectId(baseline) } }).sort({ _id: -1 }).limit(300).toArray();
-    const orderIds = [...new Set(logs.filter((log) => log.entity === 'order').map((log) => Number(log.entity_id)))];
-    const orders = orderIds.length ? await db.collection('orders').find({ id: { $in: orderIds } }, { projection: { id: 1, user_id: 1, order_code: 1 } }).toArray() : [];
-    const owners = new Map(orders.map((order) => [order.id, order.user_id]));
-    const staff = ['admin', 'moderator'].includes(user.role);
-    const orderCodes = new Map(orders.map(o=>[o.id,o.order_code]));
-    const productIds = logs.filter(l=>l.entity==='product').map(l=>Number(l.entity_id));
-    const userIds = staff ? logs.filter(l=>l.entity==='user').map(l=>Number(l.entity_id)) : [];
-    const [products,users] = await Promise.all([
-      db.collection('products').find({id:{$in:productIds}},{projection:{id:1,product_code:1,code:1}}).toArray(),
-      db.collection('users').find({id:{$in:userIds}},{projection:{id:1,dealer_code:1,mill_code:1,employee_id:1,username:1}}).toArray()
-    ]);
-    const productCodes = new Map(products.map(p=>[p.id,p.product_code||p.code]));
-    const userCodes = new Map(users.map(u=>[u.id,u.dealer_code||u.mill_code||u.employee_id||u.username]));
-    const notifications = logs.filter((log) => {
-      if (log.actor_id === user.id || !sectionOf(log)) return false;
-      if (staff) return true;
-      if (log.entity === 'order') return owners.get(Number(log.entity_id)) === user.id;
-      return log.entity === 'product';
-    }).map((log) => {
-      const section = sectionOf(log);
-      const id = log._id.toString();
-      const cancellation = ['cancel','reject','cancel_remaining'].includes(log.action) && log.entity === 'order';
-      const credit = log.credit_transferred_minor || 0;
-      const orderRef = orderCodes.get(Number(log.entity_id)) || 'Order reference unavailable';
-      const cancellationMessage = `${orderRef} — ${log.action === 'cancel_remaining' ? 'remaining goods cancelled' : log.action === 'reject' ? 'rejected' : 'cancelled'}${credit > 0 ? `. BDT ${(credit/100).toFixed(2)} transferred to Credit Balance.` : '.'}`;
-      const message = cancellation ? cancellationMessage : section === 'payments' ? `Payment verified for ${orderRef}` :
-        section === 'orders' ? `${orderRef} — ${log.action}` :
-        section === 'products' ? `${productCodes.get(Number(log.entity_id)) || 'Product reference unavailable'} — ${log.action}` : `${userCodes.get(Number(log.entity_id)) || 'User reference unavailable'} — ${log.action}`;
-      return { id, section, message, createdAt: log.created_at, unread: id > (state.read?.[section] || baseline) };
-    });
-    const counts = Object.fromEntries(sections.map((section) => [section, notifications.filter((n) => n.section === section && n.unread).length]));
-    return NextResponse.json({ notifications: notifications.slice(0, 80), counts });
-  } catch {
-    return NextResponse.json({ error: 'Unable to check notifications' }, { status: 500 });
-  }
+export async function GET(request){
+ const user=await currentUser();if(!user)return json({error:'Unauthorized'},401);
+ try{
+  const db=await database();await materializeProductNotices(db,user,withTransaction);
+  const q=await visibility(db,user),limit=40,raw=Number(new URL(request.url).searchParams.get('page')||1),page=Number.isSafeInteger(raw)&&raw>0&&raw<=500?raw:1;
+  const col=db.collection('notifications');
+  const [items,counts,total]=await Promise.all([col.find(q).sort({created_at:-1,id:-1}).skip((page-1)*limit).limit(limit).toArray(),col.aggregate([{$match:{...q,read_at:null}},{$group:{_id:'$section',total:{$sum:1}}}]).toArray(),col.countDocuments(q)]);
+  return json({notifications:items.map(n=>({id:n.id,section:n.section,message:n.event_type==='payment.verify'?n.message.replace(/Payment verify(?:ied)?/gi,'Payment recorded'):n.message,title:['payment.verified','payment.verify','payment.record'].includes(n.event_type)?'Payment recorded':n.title,createdAt:n.created_at,unread:n.read_at==null})),counts:Object.fromEntries(counts.map(c=>[c._id,c.total])),total,page,pages:Math.max(1,Math.ceil(total/limit))});
+ }catch{return json({error:'Unable to check notifications'},500)}
 }
-
-export async function POST(request) {
-  const user = await currentUser();
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  try {
-    const { section } = await request.json();
-    if (!sections.includes(section)) return NextResponse.json({ error: 'Invalid section' }, { status: 400 });
-    const db = await database();
-    await getState(db, user);
-    const latest = await db.collection('audit_logs').findOne({}, { sort: { _id: -1 }, projection: { _id: 1 } });
-    await db.collection('notification_read_states').updateOne({ user_id: user.id }, { $set: { [`read.${section}`]: latest?._id.toString() || zero } });
-    return NextResponse.json({ ok: true });
-  } catch {
-    return NextResponse.json({ error: 'Unable to mark notifications read' }, { status: 500 });
-  }
+export async function POST(request){
+ const user=await currentUser();if(!user)return json({error:'Unauthorized'},401);
+ try{
+  const db=await database(),q=await visibility(db,user),body=await request.json();
+  if(body.all===true){}else if(Number.isSafeInteger(body.id)&&body.id>0)q.id=body.id;else if((sections[user.role]||[]).includes(body.section))q.section=body.section;else return json({error:'Invalid notification'},400);
+  await db.collection('notifications').updateMany({...q,read_at:null},{$set:{read_at:new Date()}});
+  return json({ok:true});
+ }catch{return json({error:'Unable to mark notifications read'},500)}
 }

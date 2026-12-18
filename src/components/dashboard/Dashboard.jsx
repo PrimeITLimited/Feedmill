@@ -1,6 +1,7 @@
 'use client';
-import Image from 'next/image';
-import logo from '../assets/logoT.png';
+import AdminMarketers from '../marketer/AdminMarketers';
+import { actionFeedback } from '../ui/action-feedback';
+import { ListSkeleton } from '../ui/Loading';
 import { td } from './DashboardPrimitives';
 import { paymentDue, orderPriority, paymentPriority } from './OrderStatus';
 
@@ -17,11 +18,11 @@ import DealerCart from './DealerCart';
 import { Card, DataTable, CustomerBadge, Pagination, TableControls } from './DashboardPrimitives';
 
 import DesktopSidebar from './DesktopSidebar';
+import MobileSidebar from './MobileSidebar';
 import OverviewSection from './OverviewSection';
 import UsersSection, { CustomerPagination } from './UsersSection';
 import ProductsSection, { ProductPagination } from './ProductsSection';
 import OrdersSection from './OrdersSection';
-import HistorySection from './HistorySection';
 import ProfileSection from './ProfileSection';
 import DashboardModal from './DashboardModal';
 
@@ -74,8 +75,12 @@ export default function Dashboard({
     [modal, setModal] = useState(null),
     [dark, setDark] = useState(false),
     [busy, start] = useTransition(),
+    [navigationPending, startNavigation] = useTransition(),
+    [pendingTab, setPendingTab] = useState(null),
+    [refreshPending, startRefresh] = useTransition(),
     [error, setError] = useState(''),
     [page, setPage] = useState(1);
+  useEffect(()=>{setData(initial)},[initial]);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const contentRef = useRef(null);
@@ -105,31 +110,17 @@ export default function Dashboard({
   const setSearch = value => updateCriteria('search', value);
   const admin = ['admin', 'moderator'].includes(data.user.role),
     superAdmin = data.user.role === 'admin',
-    tabs = admin ? adminTabs : dealerTabs;
+    tabs = superAdmin ? [...adminTabs.slice(0,2),['marketers','Marketers',Users],...adminTabs.slice(2)] : admin ? adminTabs : dealerTabs;
   function navigate(nextTab, nextFilter = 'all') {
+    if(navigationPending || !tabs.some(([id])=>id===nextTab))return;
+    setPendingTab(nextTab);
     setMobileSidebarOpen(false);
-    if (notificationCounts[nextTab]) {
-      fetch('/api/activity-notifications', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ section: nextTab }),
-      })
-        .then((response) => {
-          if (response.ok)
-            setNotificationCounts((previous) => ({
-              ...previous,
-              [nextTab]: 0,
-            }));
-        })
-        .catch(() => {});
-    }
-    setTab(nextTab);
-        setPage(1);
-    router.push(
+    setPage(1);
+    startNavigation(()=>router.push(
       nextTab === 'overview'
         ? '/dashboard'
         : `/${nextTab}${nextFilter !== 'all' ? `?filter=${encodeURIComponent(nextFilter)}` : ''}`,
-    );
+    ));
   }
 
   useEffect(() => {
@@ -171,7 +162,7 @@ export default function Dashboard({
   function perform(fn) {
     setError('');
     start(async () => {
-      const r = await fn();
+      const r = await actionFeedback(fn,{loading:'Processing…',success:'Action completed'});
       if (r?.error) setError(r.error);
       else await done();
     });
@@ -217,7 +208,7 @@ export default function Dashboard({
     return () => { active = false; clearTimeout(timer); };
   }, [tab, pathname, searchParams.get('search'), filter, sort, catalogPage, rawCatalogPage, catalogLimit, rawLimit, data]);
   const [orderCatalog, setOrderCatalog] = useState({ rows: [], page: 1, pages: 1, total: 0, limit: 5 });
-  const [orderBusy, setOrderBusy] = useState(false);
+  const [orderBusy, setOrderBusy] = useState(true);
   const [orderError, setOrderError] = useState('');
   useEffect(() => {
     if (tab !== 'orders' || pathname !== '/orders') return;
@@ -257,9 +248,9 @@ export default function Dashboard({
   const openProduct = (p) => setModal({ type: 'productDetails', item: p });
   return (
     <div className="fixed inset-x-0 top-0 h-[100vh] supports-[height:100dvh]:h-[100dvh] w-full overflow-hidden overscroll-none bg-canvas flex">
-        <DesktopSidebar navigate={navigate} notificationCounts={notificationCounts} tab={tab} tabs={tabs} collapsed={collapsed} setCollapsed={setCollapsed} />
+        <DesktopSidebar navigate={navigate} notificationCounts={notificationCounts} tab={tab} tabs={tabs} collapsed={collapsed} setCollapsed={setCollapsed} pendingTab={navigationPending ? pendingTab : null} />
         <div className="flex-1 min-w-0 min-h-0 flex flex-col">
-          <TopBar key={tab} pageName={tabs.find(t => t[0] === tab)?.[1]} user={data.user} dark={dark} theme={theme} search={search} setSearch={setSearch} showSearch={['users', 'products', 'orders', 'invoices', 'deliveries'].includes(tab) || (!admin && ['payments', 'ledger'].includes(tab))} onNavigate={navigate} onCountsChange={setNotificationCounts} onRefresh={() => perform(reload)} sidebarOpen={mobileSidebarOpen} onToggleSidebar={() => setMobileSidebarOpen(v => !v)} action={
+          <TopBar key={tab} pageName={tabs.find(t => t[0] === tab)?.[1]} user={data.user} dark={dark} theme={theme} search={search} setSearch={setSearch} showSearch={['users', 'products', 'orders', 'invoices', 'deliveries'].includes(tab) || (!admin && ['payments', 'ledger'].includes(tab))} onNavigate={navigate} onCountsChange={setNotificationCounts} refreshing={refreshPending} navigationPending={navigationPending} onRefresh={() => startRefresh(async()=>{await actionFeedback(reload,{loading:"Refreshing…",success:"Records refreshed"});})} sidebarOpen={mobileSidebarOpen} onToggleSidebar={() => setMobileSidebarOpen(v => !v)} action={
             admin && tab === 'products' ? (
               <Primary type="button" aria-label="Add product" className="max-sm:w-10 max-sm:px-0" onClick={() => setModal({ type: 'productForm' })}><Plus size={15} /><span className="hidden sm:inline">Add product</span></Primary>
             ) : superAdmin && tab === 'users' ? (
@@ -268,7 +259,7 @@ export default function Dashboard({
               <Primary type="button" onClick={()=>setModal({type:'customerPayment'})}><Plus size={15}/>Record payment</Primary>
             ) : null
           } />
-          <main ref={contentRef} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain w-full min-w-0 px-4 sm:px-5 lg:px-5 pb-8 pt-5">
+          <main aria-busy={navigationPending} ref={contentRef} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain w-full min-w-0 px-4 sm:px-5 lg:px-5 pb-8 pt-5">
           {operations &&
             [
               'ledger',
@@ -280,6 +271,7 @@ export default function Dashboard({
             <DealerCart onDone={reload} userId={data.user.id} address={data.user.address} />
           )}
           {admin && searchParams.get('customer') && <div className="flex items-center justify-between gap-2 rounded-xl border border-border px-3 py-2 text-sm"><span>Customer {(() => { const u = (data.users || []).find(u => String(u.id) === searchParams.get('customer')); return u?.dealer_code || u?.mill_code || 'reference unavailable'; })()}</span><button type="button" className="text-primary-text font-semibold" onClick={()=>{const p=new URLSearchParams(window.location.search);p.delete('customer');p.set('page','1');p.set('customers_page','1');router.push(`${pathname}?${p}`,{scroll:false});}}>Clear customer filter</button></div>}
+          {superAdmin&&tab==='marketers'&&<AdminMarketers/>}
           {tab === 'overview' && <OverviewSection admin={admin} data={data} navigate={navigate} setModal={setModal} totalAvailable={totalAvailable} operations={operations} />}
           {['users', 'products', 'orders'].includes(tab) && (
             <Card className="p-4 sm:p-6">
@@ -362,7 +354,7 @@ export default function Dashboard({
                 <UsersSection catalog={customers} loading={customersBusy} error={customersError} onPage={navigateCatalogPage} setModal={setModal} superAdmin={superAdmin} />}
               {tab === 'products' &&
                 <ProductsSection admin={admin} catalog={catalog} loading={catalogBusy} error={catalogError} openProduct={openProduct} setModal={setModal} onPage={navigateCatalogPage} userId={data.user.id} />}
-              {tab === 'orders' && (orderError ? <p role="alert">{orderError}</p> : orderBusy ? <p>Loading orders…</p> :
+              {tab === 'orders' && (orderError ? <p role="alert">{orderError}</p> : orderBusy ? <ListSkeleton label='Loading orders…'/> :
                 <OrdersSection offset={(orderCatalog.page - 1) * orderCatalog.limit} admin={admin} busy={busy} filteredOrders={filteredOrders} paged={paged} perform={perform} setModal={setModal} />)}
             </Card>
           )}
@@ -379,15 +371,7 @@ export default function Dashboard({
           </footer>
         )}
       </div>
-      <div aria-hidden={!mobileSidebarOpen} className={`md:hidden fixed inset-0 z-[60] flex transition-[visibility] duration-[250ms] motion-reduce:transition-none ${mobileSidebarOpen ? 'visible' : 'invisible pointer-events-none'}`} onKeyDown={e => { if (e.key === 'Escape') setMobileSidebarOpen(false); }}>
-        <button type="button" aria-label="Close sidebar" className={`absolute inset-0 bg-black/30 transition-opacity duration-[250ms] ease-in-out motion-reduce:transition-none ${mobileSidebarOpen ? 'opacity-100' : 'opacity-0'}`} tabIndex={mobileSidebarOpen ? 0 : -1} onClick={() => setMobileSidebarOpen(false)} />
-        <div className={`relative h-full w-[min(280px,85vw)] bg-sidebar border-r border-border shadow-float flex flex-col transition-transform duration-[250ms] ease-in-out motion-reduce:transition-none ${mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-          <div className="flex items-center justify-between px-4 py-4"><div className="flex min-w-0 items-center gap-3"><Image src={logo} alt="Khulna Feed Mills Limited logo" className="h-12 w-12 shrink-0 object-contain" /><span className="min-w-0 text-base font-semibold leading-tight text-foreground">Khulna Feed Mills Limited</span></div><button tabIndex={mobileSidebarOpen ? 0 : -1} type="button" aria-label="Close sidebar" className="p-2 rounded-lg hover:bg-neutral/10" onClick={() => setMobileSidebarOpen(false)}>✕</button></div>
-          <nav aria-label="Mobile sidebar" className="overflow-y-auto p-3 space-y-1">
-            {tabs.map(([id, label, Icon]) => <button key={id} tabIndex={mobileSidebarOpen ? 0 : -1} type="button" aria-current={tab === id ? 'page' : undefined} onClick={() => navigate(id)} className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm ${tab === id ? 'bg-neutral/10 font-semibold' : 'hover:bg-neutral/5'}`}><Icon size={20} />{label}{!!notificationCounts[id] && <span className="ml-auto text-xs">{notificationCounts[id]}</span>}</button>)}
-          </nav>
-        </div>
-      </div>
+      <MobileSidebar mobileSidebarOpen={mobileSidebarOpen} setMobileSidebarOpen={setMobileSidebarOpen} tabs={tabs} tab={tab} navigate={navigate} notificationCounts={notificationCounts} pendingTab={navigationPending ? pendingTab : null}/>
       {modal && (
         <DashboardModal admin={admin} busy={busy} data={data} done={done} dueOrders={dueOrders} error={error} modal={modal} perform={perform} setModal={setModal} />
       )}

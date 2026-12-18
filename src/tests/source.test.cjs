@@ -15,7 +15,7 @@ test('MongoDB-only project has no SQLite imports', () => {
     'lib/db.js',
     'lib/queries.js',
     'lib/auth.js',
-    'scripts/seed.cjs',
+    'scripts/seed-erp.cjs',
   ]) {
     assert.doesNotMatch(
       read(file),
@@ -41,13 +41,15 @@ test('ERP order creation records requirements without deducting physical stock',
   assert.match(part, /withTransaction/);
 });
 
-test('Payment verification is staff-controlled and automatically allocates receipts', () => {
+test('Staff record processed receipts directly; order credit is allocated to posted invoices', () => {
   const ops = fs.readFileSync(path.join(__dirname, '../app/erp/operations.js'), 'utf8');
   const erp = fs.readFileSync(path.join(__dirname, '../app/erp/actions.js'), 'utf8');
   assert.match(ops, /export async function recordOrderPayment/);
   assert.match(ops, /requireUser\(staff\)/);
   assert.match(ops, /allocatePartyReceipts/);
-  assert.match(erp, /Any verified money on this party account is automatically applied/);
+  assert.match(ops, /status: 'processed', erp: true/);
+  assert.match(erp, /order_id: orderId, erp: true, status: 'processed', unallocated_minor/);
+  assert.match(ops, /Test payments are available only in development mode/);
   assert.doesNotMatch(erp, /export async function allocateAdvance/);
 });
 

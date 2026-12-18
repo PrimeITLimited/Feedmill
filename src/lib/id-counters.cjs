@@ -1,5 +1,5 @@
 // Shared by runtime and maintenance scripts. Never allocate from document counts.
-const names = ['users','products','orders','order_items','invoices','payments','refunds','business_dealer','business_mill'];
+const names = ['users','products','orders','order_items','invoices','payments','refunds','business_dealer','business_mill','business_marketer','marketer_assignments','notifications'];
 function checked(value, label) {
   if (!Number.isSafeInteger(value) || value < 0) throw Error(`Invalid ${label}: expected a nonnegative safe integer`);
   return value;
@@ -11,10 +11,10 @@ async function highestId(db, collection, session) {
 async function sequenceFloor(db, name, session) {
   if (!names.includes(name)) throw Error(`Unknown ID sequence: ${name}`);
   if (name.startsWith('business_')) {
-    const prefix = name === 'business_dealer' ? 'DLR' : 'MILL';
+    const prefix = name === 'business_dealer' ? 'DLR' : name === 'business_marketer' ? 'MKT' : 'MILL';
     const pattern = new RegExp(`^${prefix}-(\\d+)$`);
     let max = 0;
-    for (const [collection, field] of [['users','dealer_code'],['users','mill_code'],['parties','code']]) {
+    for (const [collection, field] of (name==='business_marketer' ? [['users','employee_id']] : [['users','dealer_code'],['users','mill_code'],['parties','code']])) {
       for await (const row of db.collection(collection).find({[field]:pattern},{projection:{[field]:1,_id:0},session})) {
         max = Math.max(max, checked(Number(pattern.exec(row[field])[1]), name));
       }

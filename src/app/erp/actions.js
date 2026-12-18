@@ -1,4 +1,5 @@
 'use server';
+import { snapshotAttribution } from '../../lib/marketer-domain';
 import { updateDailyFinancials } from '../../lib/daily-financial-report';
 import { revalidatePath } from 'next/cache';
 import { database, audit } from '../../lib/db';
@@ -43,9 +44,10 @@ export async function dispatchOrder(input) {
       if (!Number.isSafeInteger(total)) throw Error('Invoice amount overflow');
       invoiceId = await nextId('invoices', session);
       const code = `INV-${String(invoiceId).padStart(8, '0')}`;
+      const attribution=await snapshotAttribution(db,session,order.user_id,true);
       await db.collection('invoices').insertOne({ id: invoiceId, code, type: 'sale', party_id: party.id, user_id: order.user_id,
         order_id: orderId, location_code: DEFAULT_LOCATION, items: invoiceItems, total_minor: total, allocated_minor: 0,
-        delivery_status: 'ready_to_deliver', delivery_destination: order.delivery_destination || '', vehicle_type: '', vehicle_number: '', authorized_person_name: '', authorized_person_designation: '', tp_cost_minor: null, dispatched_at: null, dispatched_by: null, delivered_at: null, delivered_by: null, status: 'posted', posted_at: new Date(), created_by: actor.id }, { session });
+        delivery_status: 'ready_to_deliver', delivery_destination: order.delivery_destination || '', vehicle_type: '', vehicle_number: '', authorized_person_name: '', authorized_person_designation: '', tp_cost_minor: null, dispatched_at: null, dispatched_by: null, delivered_at: null, delivered_by: null, status: 'posted', posted_at: attribution.at, ...attribution.fields, created_by: actor.id }, { session });
       // Only verified credit reserved for this order may be applied.
       const receipts = await db.collection('payments').find({ party_id: party.id, order_id: orderId, erp: true, status: 'processed', unallocated_minor: { $gt: 0 } }, { session }).sort({ created_at: 1, id: 1 }).toArray();
       let dueToAllocate = total;
@@ -76,7 +78,7 @@ export async function dispatchOrder(input) {
 }
 
 export async function erpSnapshot() {
-  const actor = await requireUser();
+  const actor = await requireUser(['admin','moderator','dealer','mill']);
   const db = await database();
   const staff = managers.includes(actor.role);
   const party = staff ? null : await partyForUser(actor);

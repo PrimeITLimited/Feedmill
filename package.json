@@ -6,13 +6,17 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "seed": "node src/scripts/seed.cjs",
-    "check:db": "node src/scripts/check-db.cjs",
+    "seed": "node src/scripts/seed-erp.cjs --fresh",
+    "check:db": "node src/scripts/check-erp.cjs",
     "test": "node --test src/tests/*.test.cjs",
     "format": "prettier --write \"src/**/*.{js,jsx,cjs,css}\" next.config.mjs postcss.config.mjs tailwind.config.js package.json",
     "format:check": "prettier --check \"src/**/*.{js,jsx,cjs,css}\" next.config.mjs postcss.config.mjs tailwind.config.js package.json",
     "seed:erp": "node src/scripts/seed-erp.cjs --reset",
-    "check:erp": "node src/scripts/check-erp.cjs"
+    "check:erp": "node src/scripts/check-erp.cjs",
+    "schema:prepare": "node src/scripts/prepare-schema-v2.cjs",
+    "check:seed": "node src/scripts/validate-seed-v2.cjs",
+    "test:v2": "node --test src/tests/marketer-v2.test.cjs",
+    "seed:fresh": "node src/scripts/seed-erp.cjs --fresh"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
@@ -22,7 +26,8 @@
     "mongodb": "^6.20.0",
     "next": "^15.5.0",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "sonner": "^2.0.8"
   },
   "devDependencies": {
     "autoprefixer": "^10.4.20",

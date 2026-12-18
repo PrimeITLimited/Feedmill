@@ -1,0 +1,40 @@
+{
+  "counts": {
+    "activity_events": 0,
+    "audit_logs": 0,
+    "counters": 12,
+    "daily_financials": 1,
+    "import_batches": 0,
+    "invoices": 0,
+    "ledger_entries": 0,
+    "locations": 1,
+    "marketer_assignments": 0,
+    "notification_read_states": 0,
+    "notifications": 0,
+    "order_items": 0,
+    "orders": 0,
+    "parties": 0,
+    "payments": 0,
+    "products": 20,
+    "refunds": 0,
+    "stock_balances": 20,
+    "stock_movements": 0,
+    "users": 1
+  },
+  "role_counts": {
+    "admin": 1,
+    "moderator": 0,
+    "marketer": 0,
+    "dealer": 0,
+    "mill": 0
+  },
+  "financial_minor": {
+    "revenue": 0,
+    "due": 0,
+    "received": 0,
+    "refunds": 0,
+    "net_ledger": 0,
+    "global_unadjusted": 0,
+    "order_unadjusted": 0
+  }
+}

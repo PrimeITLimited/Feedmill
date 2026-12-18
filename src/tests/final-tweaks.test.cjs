@@ -14,13 +14,13 @@ const route = fs.readFileSync(
   'utf8',
 );
 
-test('customer paid metric comes from verified receipts', () => {
+test('customer paid metric comes from recorded receipts', () => {
   assert.match(dash, /data.stats.received/);
 });
 test('user ID opens customer modal without hover tooltip', () => {
-  assert.match(dash, /function CustomerBadge\(\{ record, onClick \}\)/);
-  assert.doesNotMatch(dash, /onMouseEnter|role="tooltip"/);
-  assert.match(dash, /onClick=\{openCustomer\}/);
+  const users=fs.readFileSync(path.join(__dirname,'../components/dashboard/UsersSection.jsx'),'utf8');
+  assert.match(users, /onClick=\{\(\) => setModal\(\{ type: u.role==='moderator'\?'moderatorDetails':'userDetails', item: u \}\)\}/);
+  assert.doesNotMatch(users, /onMouseEnter|role="tooltip"/);
 });
 test('product calculator uses quantity and price', () => {
   assert.match(forms, /Estimated cost/);
@@ -29,16 +29,19 @@ test('product calculator uses quantity and price', () => {
     /Number\(product\.price_cents \|\| 0\) \* Number\(qty \|\| 0\)/,
   );
 });
-test('pagination uses 8 products and 10 other records', () => {
-  assert.match(dash, /tab === 'products' \? 8 : 10/);
-  assert.match(dash, /<Pagination/);
+test('catalog and customer pages use shared selectable page size controls', () => {
+  assert.match(dash, /<ProductPagination/);
+  assert.match(dash, /<CustomerPagination/);
+  assert.match(dash, /limit: 5/);
+  assert.match(dash, /aria-label="Items per page"/);
 });
-test('unpaid order and payment records are sorted first', () => {
-  assert.match(dash, /orderPriority\(a\) - orderPriority\(b\)/);
-  assert.match(
-    dash,
-    /paymentPriority\(a, data\.orders\) - paymentPriority\(b, data\.orders\)/,
-  );
+test('due overview prioritizes largest unpaid invoices and order table uses database sorting', () => {
+  assert.match(dash, /paymentDue\(o\) > 0/);
+  assert.match(dash, /paymentDue\(b\) - paymentDue\(a\)/);
+  const search = fs.readFileSync(path.join(__dirname,'../app/erp/search.js'),'utf8');
+  assert.match(search, /status==='due'\?\[\{\$match:\{invoice_due_cents:\{\$gt:0\}\}/);
+  assert.match(search, /sortBy==='oldest'/);
+  assert.match(search, /\$sort:orderSort/);
 });
 test('role-appropriate URL routes are available', () => {
   assert.match(route, /staffSections/);

@@ -1,4 +1,5 @@
 'use client';
+import { actionFeedback } from '../ui/action-feedback';
 import { Undo2 as ActionUndo2, Check as ActionCheck } from 'lucide-react';
 import { Panel, List, buttonStyle, cell } from './FinancePrimitives';
 
@@ -30,7 +31,7 @@ export default function CoreFinance({ data, section, search, filter = 'all' }) {
   const balances=Object.fromEntries(parties.map(p=>[p.id,-payments.filter(r=>r.party_id===p.id&&r.order_id==null).reduce((n,r)=>n+(r.unallocated_minor||0),0)]));
   const partyName=id=>{const p=parties.find(x=>x.id===id);return p?`${p.code} · ${p.business_name||p.name||'Customer'}`:'Customer reference unavailable';};
   const open = m => {setRefundMode(false);setModal(m);setError('');setAmount('');setReference('');setReason('');setDetail(null);setQuantities({});};
-  const run = fn => start(async()=>{try {const result=await fn();if(result?.error)throw Error(result.error);window.location.reload();}catch(e){setError(e.message||'Could not save');}});
+  const run = fn => start(async()=>{try {const result=await actionFeedback(fn,{loading:'Processing transaction…',success:'Transaction completed',reload:true});if(result?.error)throw Error(result.error);window.location.reload();}catch(e){setError(e.message||'Could not save');}});
   const getOrder = async (id) => {open({type:'dispatch',id});try{setDetail(await getOperationalOrder(id));}catch(e){setError(e.message);}};
   const ownRefunds = refunds;
   const totalPaid=payments.reduce((s,p)=>s+(p.amount_minor||p.amount_cents||0),0);
@@ -40,7 +41,7 @@ export default function CoreFinance({ data, section, search, filter = 'all' }) {
   return <div className="space-y-5">
     {section==='payments'&&<>
       {error&&!modal&&<p role="alert" className="text-danger text-sm">{error}</p>}
-      <RecordsTable showSearch={staff} actorRole={data.actor.role} section="payments" initialStatus={filter} title={staff?'Payment receipts':'My payment history'} description="Verified receipts and customer payment requests awaiting review." />
+      <RecordsTable showSearch={staff} actorRole={data.actor.role} section="payments" initialStatus={filter} title={staff?'Payment receipts':'My payment history'} description="Recorded payment receipts." />
       {staff&&<CustomerPaymentTable title="Record customer payment" description="Select a customer to record a receipt or advance payment." onSelect={p=>open({type:'payment',party:p})}/>}
     </>}
     {section==='invoices'&&<RecordsTable showSearch={false} actorRole={data.actor.role} section="invoices" initialStatus={filter} title="Invoice register" description="Sales documents for dispatched goods. To generate an invoice, open Deliveries; to record money, open Payments (staff) or My balance (customers)."/>}

@@ -7,6 +7,7 @@ import { revalidatePath } from 'next/cache';
 import { database, nextId, audit, withTransaction, plain } from '../lib/db';
 import { requireUser, setSession, clearSession } from '../lib/auth';
 import { dashboardData } from '../lib/queries';
+import { assertActiveMarketer, assignInitial, snapshotAttribution } from '../lib/marketer-domain';
 const fail = (e) => ({
   error: e instanceof Error ? e.message : 'Something went wrong',
 });
@@ -52,7 +53,7 @@ export async function login(input) {
     });
     if (
       !user ||
-      user.status !== 'active' ||
+      user.status !== 'active' || !['admin','moderator','dealer','mill','marketer'].includes(user.role) ||
       !(await bcrypt.compare(String(input.password || ''), user.password_hash))
     )
       throw Error('Invalid credentials');
@@ -67,117 +68,74 @@ export async function logout() {
   return success();
 }
 export async function refresh() {
-  const user = await requireUser();
+  const user = await requireUser(['admin','moderator','dealer','mill']);
   return { data: await dashboardData(user) };
 }
 export async function saveUser(input) {
   try {
-    const actor = await requireUser('admin');
-    const d = await database();
-    const existing = input.id ? await d.collection('users').findOne({id:positiveInt(input.id),role:{$ne:'admin'}}) : null;
-    if(input.id && !existing) throw Error('User not found');
-    const role = existing?.role || clean(input.role || 'dealer');
-    const profile = ['dealer','mill'].includes(role) ? validateDealerProfile(input.dealer_profile, {editing: !!existing}) : null;
-    const name = profile ? profile.organization.name : clean(input.name);
-    const email = (profile ? profile.owner.email : clean(input.email)).toLowerCase();
-    const username = clean(input.username).toLowerCase();
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw Error('Invalid email');
-    const phone = profile ? profile.owner.mobile : clean(input.phone), address = profile ? profile.organization.address : clean(input.address);
-    const contact = {name,email:email || null,username,phone,address,...(profile?{dealer_profile:profile}:role==='moderator'?{employee_id:clean(input.employee_id ?? existing?.employee_id),designation:clean(input.designation ?? existing?.designation),...(input.photo !== undefined ? {photo:validateModeratorPhoto(input.photo)} : {})}:{})};
-    if (role === 'moderator' && [contact.employee_id, contact.designation].some(v => v.length > 500)) throw Error('Employment information is too long');
-    const partyContact = {business_name:name,phone,address,...(profile?{bin:profile.organization.bin,tin:profile.organization.tin}:{})};
-    if (!/^[a-z0-9._-]{3,40}$/.test(username))
-      throw Error(
-        'Username must be 3–40 characters (letters, numbers, dot, underscore, hyphen)',
-      );
-    if (!['dealer', 'mill', 'moderator'].includes(role))
-      throw Error('Invalid role');
-    const password = String(input.password || '');
-    const confirmPassword = String(input.confirmPassword || '');
-    if (!existing || password || confirmPassword) {
-      if (password.length < 8) throw Error('Password must be at least 8 characters');
-      if (password !== confirmPassword) throw Error('Passwords do not match');
+    const actor=await requireUser(['admin','marketer']), d=await database(), users=d.collection('users');
+    const marketing=actor.role==='marketer';
+    if(marketing&&input.id!=null)throw Error('Marketers can only register new customers');
+    const existing=input.id!=null&&input.id!==''?await users.findOne({id:positiveInt(input.id),role:{$in:['dealer','mill','moderator']},status:{$in:['active','inactive']}}):null;
+    if(input.id!=null&&input.id!==''&&!existing)throw Error('Account is not editable; review registrations separately');
+    const role=existing?.role||clean(input.role||'dealer');
+    if(!['dealer','mill','moderator'].includes(role)||(marketing&&!['dealer','mill'].includes(role)))throw Error('Invalid role');
+    const customer=['dealer','mill'].includes(role);
+    const source=marketing?{organization:{name:input.dealer_profile?.organization?.name,address:input.dealer_profile?.organization?.address},owner:{name:input.dealer_profile?.owner?.name,mobile:input.dealer_profile?.owner?.mobile,email:input.dealer_profile?.owner?.email},nominee:{}}:input.dealer_profile;
+    if(marketing && ![source.organization.name,source.organization.address,source.owner.name,source.owner.mobile].every(v=>typeof v==='string'&&v.trim()))throw Error('Organization name/address and owner name/mobile are required');
+    const profile=customer?validateDealerProfile(source,{editing:!!existing}):null;
+    const name=profile?profile.organization.name:clean(input.name),email=(profile?profile.owner.email:clean(input.email)).toLowerCase(),username=clean(input.username).toLowerCase();
+    if((marketing&&!name)||name.length>500)throw Error('Enter a valid name');
+    if(email&&(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254))throw Error('Invalid email');
+    if(!/^[a-z0-9._-]{3,40}$/.test(username))throw Error('Username must be 3–40 characters (letters, numbers, dot, underscore, hyphen)');
+    const phone=profile?profile.owner.mobile:clean(input.phone),address=profile?profile.organization.address:clean(input.address);
+    const contact={name,email:email||null,username,phone,address,...(profile?{dealer_profile:profile}:{employee_id:clean(input.employee_id??existing?.employee_id)||null,designation:clean(input.designation??existing?.designation),...(input.photo!==undefined?{photo:validateModeratorPhoto(input.photo)}:{})})};
+    if([phone,address,contact.employee_id,contact.designation].some(v=>v&&v.length>500))throw Error('Contact information is too long');
+    const password=String(input.password||''),confirmPassword=String(input.confirmPassword||'');
+    if(!existing||password||confirmPassword){
+      if(password.length<8||Buffer.byteLength(password)>72)throw Error('Password must be at least 8 characters and at most 72 bytes');
+      if(password!==confirmPassword)throw Error('Passwords do not match');
     }
-    const newPasswordHash = password ? await bcrypt.hash(password, 12) : null;
+    const hash=password?await bcrypt.hash(password,12):null;
+    const partyContact={business_name:name,phone,address,...(profile?{bin:profile.organization.bin,tin:profile.organization.tin}:{})};
     let id;
-    if (input.id != null && input.id !== '') {
-      id = positiveInt(input.id);
-      const existing = await d
-        .collection('users')
-        .findOne({ id, role: { $ne: 'admin' } });
-      if (!existing) throw Error('User not found');
-      await withTransaction(async session=>{
-      await d.collection('users').updateOne(
-        { id },
-        {
-          $set: {
-            ...contact,
-            ...(newPasswordHash ? {password_hash: newPasswordHash} : {}),
-            status: input.status === 'inactive' ? 'inactive' : 'active',
-          },
-        }, {session},
-      );
-      await d.collection('parties').updateOne({ user_id: id }, { $set: { ...partyContact, status: input.status === 'inactive' ? 'inactive' : 'active' } },{session});
-      await audit(actor.id,'update','user',id,session);
-      });
-    } else {
-      if (String(input.password || '').length < 8)
-        throw Error('Password must be at least 8 characters');
-      const password_hash = newPasswordHash;
-      await withTransaction(async (session) => {
-        id = await nextId('users', session);
-        let dealer_code = null;
-        if (role === 'dealer' || role === 'mill') {
-          const prefix = role === 'dealer' ? 'DLR' : 'MILL';
-          const sequence = await nextId('business_' + role, session);
-          dealer_code = `${prefix}-${String(sequence).padStart(3, '0')}`;
+    await withTransaction(async session=>{
+      const t=new Date();
+      if(existing){
+        id=existing.id;
+        const status=input.status==='inactive'?'inactive':'active';
+        const result=await users.updateOne({id,role:existing.role,status:{$in:['active','inactive']}},{$set:{...contact,...(hash?{password_hash:hash}:{}),status,updated_at:t.toISOString()}},{session});
+        if(result.matchedCount!==1)throw Error('Account changed');
+        if(customer)await d.collection('parties').updateOne({user_id:id},{$set:{...partyContact,status}},{session});
+        await audit(actor.id,'update','user',id,session);
+      }else{
+        const mid=customer?(marketing?actor.id:input.marketer_id==null||input.marketer_id===''?null:positiveInt(input.marketer_id)):null;
+        if(mid!==null)await assertActiveMarketer(d,mid,session);
+        id=await nextId('users',session);
+        let dealer_code=null;
+        if(customer){const sequence=await nextId('business_'+role,session);dealer_code=(role==='dealer'?'DLR':'MILL')+'-'+String(sequence).padStart(3,'0');}
+        await users.insertOne({id,...contact,role,dealer_code,password_hash:hash,status:marketing?'pending_approval':'active',created_at:t.toISOString(),created_by:actor.id,...(customer?{introduced_by:mid,introduced_at:mid===null?null:t,reviewed_by:marketing?null:actor.id,reviewed_at:marketing?null:t,review_reason:null,assignment_revision:0}:{})},{session});
+        if(customer&&!marketing){
+          await d.collection('parties').insertOne({id,user_id:id,code:dealer_code,...partyContact,classification:role,location_codes:['FACTORY-001'],status:'active',created_at:t.toISOString()},{session});
+          await assignInitial(d,session,id,mid,actor.id,t);
         }
-        await d.collection('users').insertOne(
-          {
-            id,
-            ...contact,
-            role,
-            dealer_code,
-            password_hash,
-            status: 'active',
-            created_at: now(),
-          },
-          { session },
-        );
-        if (role === 'dealer' || role === 'mill') {
-          await d.collection('parties').insertOne({
-            id, user_id: id, code: dealer_code, ...partyContact,
-            classification: role,
-            location_codes: ['FACTORY-001'], status: 'active', created_at: now(),
-          }, { session });
-        }
-        await audit(actor.id, 'create', 'user', id, session);
-      });
-      return success();
-    }
-    return success();
-  } catch (e) {
-    return fail(e);
-  }
+        await audit(actor.id,marketing?'register':'create','user',id,session,{new_marketer_id:mid});
+      }
+    });
+    return {...success(),id};
+  }catch(e){if(e?.code===11000)return {error:'Username, email or account code already exists'};return fail(e);}
 }
-
 export async function removeUser(id) {
-  try {
-    const actor = await requireUser('admin');
-    const d = await database();
-    const r = await d
-      .collection('users')
-      .updateOne(
-        { id: Number(id), role: { $in: ['dealer', 'mill', 'moderator'] } },
-        { $set: { status: 'inactive' } },
-      );
-    if (!r.matchedCount) throw Error('User not found');
-    await d.collection('parties').updateOne({ user_id: Number(id) }, { $set: { status: 'inactive' } });
-    await audit(actor.id, 'deactivate', 'user', Number(id));
+  try{
+    const actor=await requireUser('admin'),d=await database(),userId=positiveInt(id);
+    await withTransaction(async session=>{
+      const r=await d.collection('users').updateOne({id:userId,role:{$in:['dealer','mill','moderator']},status:'active'},{$set:{status:'inactive',updated_at:now()}},{session});
+      if(!r.matchedCount)throw Error('Active account not found');
+      await d.collection('parties').updateOne({user_id:userId},{$set:{status:'inactive'}},{session});
+      await audit(actor.id,'deactivate','user',userId,session);
+    });
     return success();
-  } catch (e) {
-    return fail(e);
-  }
+  }catch(e){return fail(e);}
 }
 export async function saveProduct(input) {
   try {
@@ -273,7 +231,7 @@ export async function saveProduct(input) {
         if (stock !== old.stock)
           await d.collection('stock_movements').insertOne(
             {
-              product_id: id,
+              product_id: id, location_code:'FACTORY-001',
               change_qty: stock - (old.stock || 0),
               reason: 'manual adjustment',
               actor_id: actor.id,
@@ -289,7 +247,7 @@ export async function saveProduct(input) {
         await d.collection('stock_balances').insertOne({ location_code: 'FACTORY-001', product_id: id, on_hand_bags: stock, reserved_bags: 0 }, { session });
         await d.collection('stock_movements').insertOne(
           {
-            product_id: id,
+            product_id: id, location_code:'FACTORY-001',
             change_qty: stock,
             reason: 'initial stock',
             actor_id: actor.id,
@@ -307,18 +265,15 @@ export async function saveProduct(input) {
 }
 
 export async function removeProduct(id) {
-  try {
-    const actor = await requireUser(manager);
-    const d = await database();
-    const r = await d
-      .collection('products')
-      .updateOne({ id: Number(id) }, { $set: { status: 'inactive' } });
-    if (!r.matchedCount) throw Error('Product not found');
-    await audit(actor.id, 'deactivate', 'product', Number(id));
+  try{
+    const actor=await requireUser(manager),d=await database(),pid=positiveInt(id);
+    await withTransaction(async session=>{
+      const r=await d.collection('products').updateOne({id:pid,status:'active'},{$set:{status:'inactive'}},{session});
+      if(!r.matchedCount)throw Error('Product not found');
+      await audit(actor.id,'deactivate','product',pid,session);
+    });
     return success();
-  } catch (e) {
-    return fail(e);
-  }
+  }catch(e){return fail(e);}
 }
 export async function createOrder(lines, destination) {
   try {
@@ -361,6 +316,7 @@ export async function createOrder(lines, destination) {
         if (!Number.isSafeInteger(total)) throw Error('Order amount too large');
         selected.push({ p, qty, price });
       }
+      const attribution=await snapshotAttribution(d,session,actor.id);
       orderId = await nextId('orders', session);
       try {
         await d.collection('orders').insertOne(
@@ -371,9 +327,9 @@ export async function createOrder(lines, destination) {
             user_id: actor.id,
             status: 'pending',
             total_cents: total,
-            paid_cents: 0,
-            created_at: now(),
-            updated_at: now(),
+            paid_cents: 0, ...attribution.fields,
+            created_at: attribution.at.toISOString(),
+            updated_at: attribution.at.toISOString(),
           },
           { session },
         );
@@ -386,7 +342,7 @@ export async function createOrder(lines, destination) {
               product_name: p.name,
               feed_code: p.feed_code || p.sku,
               bag_size_kg: p.bag_size_kg,
-              quantity: qty,
+              quantity: qty, fulfilled_qty:0,
               unit_price_cents: price,
               original_price_cents: Number.isSafeInteger(Number(p.price_cents)) && p.price_cents != null ? Number(p.price_cents) : null,
               price_mrp_per_bag: p.price_mrp_per_bag,
@@ -501,11 +457,11 @@ export async function updateProfile(input) {
         throw Error('New password must have at least 8 characters');
       changes.password_hash = await bcrypt.hash(String(input.password), 12);
     }
-    await d
-      .collection('users')
-      .updateOne({ _id: current._id }, { $set: changes });
-    await d.collection('parties').updateOne({ user_id: actor.id }, { $set: { business_name: name, phone: changes.phone, address: changes.address } });
-    await audit(actor.id, 'update profile', 'user', actor.id);
+    await withTransaction(async session=>{
+      const r=await d.collection('users').updateOne({_id:current._id,status:'active'},{$set:changes},{session});
+      if(!r.matchedCount)throw Error('Account changed');
+      await audit(actor.id,'update profile','user',actor.id,session);
+    });
     return success();
   } catch (e) {
     return fail(e);
@@ -513,7 +469,7 @@ export async function updateProfile(input) {
 }
 
 export async function browseProducts(input = {}) {
-  const user = await requireUser();
+  const user = await requireUser(['admin','moderator','dealer','mill']);
   const collection = (await database()).collection('products');
   const scope = manager.includes(user.role) ? {} : { status: 'active' };
   const query = { ...scope };
@@ -544,7 +500,7 @@ export async function cartProducts(ids) {
 export async function browseCustomers(input = {}) {
   const actor = await requireUser(manager);
   const collection = (await database()).collection('users');
-  const query = { role: { $in: actor.role === 'admin' ? ['dealer', 'mill', 'moderator'] : ['dealer', 'mill'] } };
+  const query = { role: { $in: actor.role === 'admin' ? ['dealer', 'mill', 'moderator'] : ['dealer', 'mill'] },status:{$in:['active','inactive']} };
   const search = clean(input.search).slice(0, 120);
   if (search) {
     const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

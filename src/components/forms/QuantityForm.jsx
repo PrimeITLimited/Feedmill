@@ -1,4 +1,5 @@
 'use client';
+import { actionFeedback } from '../ui/action-feedback';
 import { Save as ActionSave } from 'lucide-react';
 import { FormActions, modalPrimary, useModalFormId } from '../ui/ModalForm';
 import { useState } from 'react';
@@ -10,8 +11,9 @@ export function QuantityForm({ order, item, onDone }) {
     [busy, setBusy] = useState(false);
   async function submit(e) {
     e.preventDefault();
+    if(busy)return;
     setBusy(true);
-    const r = await changeOrderQuantity(order.id, item.product_id, Number(qty));
+    const r = await actionFeedback(()=>changeOrderQuantity(order.id, item.product_id, Number(qty)),{success:'Quantity updated'});
     setBusy(false);
     if (r.error) setError(r.error);
     else onDone();

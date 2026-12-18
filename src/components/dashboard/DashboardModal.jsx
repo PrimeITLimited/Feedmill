@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 
-import { PaymentForm, ProductDetails, ProductForm, QuantityForm, UserForm } from '../forms/Forms';
+import { ProductDetails, ProductForm, QuantityForm, UserForm } from '../forms/Forms';
 import { Modal } from '../ui/UI';
 
 import DashboardDueListContent from './DashboardDueListContent';
@@ -21,7 +21,7 @@ export default function DashboardModal({ admin, busy, data, done, dueOrders, err
               userForm: modal.item ? 'Edit user' : 'Add new user',
               productForm: modal.item ? 'Edit product' : 'Add new product',
               productDetails: 'Product details',
-              payment: 'Verify payment',
+              payment: 'Record payment',
               customerPayment: 'Record payment',
               orderPayment: `Record payment · ${modal.item?.order_code || modal.item?.id}`,
               orderDetails: modal.item?.order_code || 'Order reference unavailable',
@@ -61,7 +61,7 @@ export default function DashboardModal({ admin, busy, data, done, dueOrders, err
           {modal.type === 'orderPayment' && <DashboardOrderPaymentContent key={modal.item.id} orderId={modal.item.id} customer={!admin} onDone={done} />}
           {modal.type === 'customerPayment' && !admin && <DashboardOrderPaymentContent customer onDone={()=>{setModal(null);window.location.reload();}} />}
           {modal.type === 'payment' && (
-            <PaymentForm order={modal.item} onDone={done} />
+            <DashboardOrderPaymentContent key={modal.item.id} orderId={modal.item.id} customer={!admin} onDone={done} />
           )}
           {modal.type === 'quantity' && (
             <QuantityForm order={modal.order} item={modal.item} onDone={done} />

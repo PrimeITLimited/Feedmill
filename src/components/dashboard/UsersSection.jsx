@@ -1,11 +1,12 @@
 'use client';
+import { ListSkeleton } from '../ui/Loading';
 import { useState, useEffect, useRef, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, MoreHorizontal, Pencil, UserRoundX, Eye } from 'lucide-react';
 import { removeUser } from '../../app/actions';
 import { date, Empty } from '../ui/UI';
 
-function CustomerActions({ user, superAdmin, setModal }) {
+export function RowActions({ name, actions }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const menuRef = useRef(null);
@@ -13,7 +14,8 @@ function CustomerActions({ user, superAdmin, setModal }) {
   useEffect(() => {
     if (!open) return;
     const close = e => { if (!ref.current?.contains(e.target) && !menuRef.current?.contains(e.target)) setOpen(false); };
-    const escape = e => { if (e.key === 'Escape') setOpen(false); };
+    const escape = e => { if (e.key === 'Escape') { setOpen(false); if(ref.current?.closest('[data-bottom-sheet]'))ref.current.querySelector('button')?.focus({preventScroll:true}); } };
+    if(ref.current?.closest('[data-bottom-sheet]'))menuRef.current?.querySelector('button')?.focus({preventScroll:true});
     document.addEventListener('pointerdown', close);
     document.addEventListener('keydown', escape);
     const dismiss = () => setOpen(false);
@@ -21,14 +23,22 @@ function CustomerActions({ user, superAdmin, setModal }) {
     window.addEventListener('scroll', dismiss, true);
     return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', escape); window.removeEventListener('resize', dismiss); window.removeEventListener('scroll', dismiss, true); };
   }, [open]);
-  const act = modal => { setOpen(false); setModal(modal); };
+  const act = action => { setOpen(false); action(); };
   return <div ref={ref} className="relative flex justify-end">
-    <button type="button" aria-label={`Actions for ${user.name}`} aria-expanded={open} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setPosition({ right: window.innerWidth - r.right, ...(window.innerHeight - r.bottom < 140 ? { bottom: window.innerHeight - r.top } : { top: r.bottom }) }); setOpen(v => !v); }} className="rounded-md p-2 hover:bg-neutral/10"><MoreHorizontal size={18}/></button>
-    {open && createPortal(<div ref={menuRef} style={position} className="fixed z-[70] w-40 rounded-lg border border-border bg-surface shadow-float p-1 text-xs">
-      <button className="flex w-full items-center gap-2 rounded p-2 hover:bg-neutral/5" onClick={() => act({ type: user.role==='moderator'?'moderatorDetails':'userDetails', item: user })}><Eye size={15}/> View details</button>
-      {superAdmin && <><button className="flex w-full items-center gap-2 rounded p-2 hover:bg-neutral/5" onClick={() => act({ type: 'userForm', item: user })}><Pencil size={15}/> Edit user</button><button className="flex w-full items-center gap-2 rounded p-2 text-danger hover:bg-neutral/5" onClick={() => act({ type: 'confirm', message: `Deactivate ${user.name}? Their transaction history will be retained.`, action: () => removeUser(user.id) })}><UserRoundX size={15}/> Deactivate</button></>}
-    </div>, document.body)}
+    <button type="button" aria-label={`Actions for ${name}`} aria-expanded={open} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setPosition({ right: window.innerWidth - r.right, ...(window.innerHeight - r.bottom < 140 ? { bottom: window.innerHeight - r.top } : { top: r.bottom }) }); setOpen(v => !v); }} className="rounded-md p-2 hover:bg-neutral/10"><MoreHorizontal size={18}/></button>
+    {open && createPortal(<div ref={menuRef} style={position} data-row-actions-menu className="fixed z-[70] w-40 rounded-lg border border-border bg-surface shadow-float p-1 text-xs">
+      {actions.map(({label,icon:Icon,onClick,danger})=><button key={label} type="button" className={`flex w-full items-center gap-2 rounded p-2 hover:bg-neutral/5 ${danger?'text-danger':''}`} onClick={()=>act(onClick)}><Icon size={15}/> {label}</button>)}
+    </div>, ref.current?.closest('[data-bottom-sheet]')?.parentElement || document.body)}
   </div>;
+}
+function CustomerActions({user,superAdmin,setModal}) {
+  return <RowActions name={user.name} actions={[
+    {label:'View details',icon:Eye,onClick:()=>setModal({type:user.role==='moderator'?'moderatorDetails':'userDetails',item:user})},
+    ...(superAdmin?[
+      {label:'Edit user',icon:Pencil,onClick:()=>setModal({type:'userForm',item:user})},
+      {label:'Deactivate',icon:UserRoundX,danger:true,onClick:()=>setModal({type:'confirm',message:`Deactivate ${user.name}? Their transaction history will be retained.`,action:()=>removeUser(user.id)})}
+    ]:[])
+  ]}/>;
 }
 export function CustomerPagination({ catalog, onPage, loading }) {
   const [jump, setJump] = useState('');
@@ -44,7 +54,7 @@ export function CustomerPagination({ catalog, onPage, loading }) {
 export default function UsersSection({ catalog, loading, error, onPage, setModal, superAdmin }) {
   const cell = 'px-4 py-3 align-middle';
   return <div className="min-w-0 max-w-full" aria-busy={loading}>
-    {error ? <p role="alert" className="text-sm text-danger">{error}</p> : loading ? <p className="py-10 text-center text-muted text-sm">Loading customers…</p> : catalog.users.length ? <div className="rounded-xl border border-border overflow-x-auto max-w-full">
+    {error ? <p role="alert" className="text-sm text-danger">{error}</p> : loading ? <ListSkeleton label="Loading customers…"/> : catalog.users.length ? <div className="rounded-xl border border-border overflow-x-auto max-w-full">
       <table className="text-left text-xs w-max min-w-full table-auto whitespace-nowrap">
         <thead className="bg-neutral/[0.06] dark:bg-white/5"><tr>{['SL No.','Customer ID','Customer name','Contact','Joined','Status','Action'].map(h => <th key={h} scope="col" className={`px-4 py-3 font-semibold whitespace-nowrap ${h === 'Action' ? 'text-right' : ''}`}>{h}</th>)}</tr></thead>
         <tbody className="divide-y divide-border/60">{catalog.users.map((u, index) => <tr key={u.id} className="hover:bg-neutral/[0.02]">

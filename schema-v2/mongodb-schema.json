@@ -1,0 +1,3485 @@
+{
+  "version": "2",
+  "baseline": "Archive(9).zip (MongoDB only; current fresh initialization)",
+  "collections": {
+    "users": {
+      "purpose": "Authentication and contact/profile; approval and immutable original introduction.",
+      "validator": {
+        "$jsonSchema": {
+          "bsonType": "object",
+          "required": [
+            "id",
+            "name",
+            "username",
+            "role",
+            "status",
+            "password_hash",
+            "created_at"
+          ],
+          "properties": {
+            "id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "name": {
+              "bsonType": "string"
+            },
+            "username": {
+              "bsonType": "string",
+              "pattern": "^[a-z0-9._-]{3,40}$"
+            },
+            "role": {
+              "enum": [
+                "admin",
+                "moderator",
+                "dealer",
+                "mill",
+                "marketer"
+              ]
+            },
+            "status": {
+              "enum": [
+                "active",
+                "inactive",
+                "pending_approval",
+                "rejected"
+              ]
+            },
+            "password_hash": {
+              "bsonType": "string",
+              "pattern": "^\\$2[aby]\\$\\d{2}\\$[./A-Za-z0-9]{53}$"
+            },
+            "email": {
+              "anyOf": [
+                {
+                  "bsonType": "string"
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "phone": {
+              "bsonType": "string"
+            },
+            "address": {
+              "bsonType": "string"
+            },
+            "created_at": {
+              "bsonType": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,3})?Z$"
+            },
+            "updated_at": {
+              "bsonType": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,3})?Z$"
+            },
+            "dealer_code": {
+              "anyOf": [
+                {
+                  "bsonType": "string"
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "mill_code": {
+              "anyOf": [
+                {
+                  "bsonType": "string"
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "employee_id": {
+              "anyOf": [
+                {
+                  "bsonType": "string"
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "designation": {
+              "bsonType": "string"
+            },
+            "photo": {
+              "bsonType": "string"
+            },
+            "dealer_profile": {
+              "bsonType": "object",
+              "required": [
+                "organization",
+                "owner",
+                "nominee"
+              ],
+              "properties": {
+                "organization": {
+                  "bsonType": "object",
+                  "required": [
+                    "name",
+                    "address"
+                  ],
+                  "properties": {
+                    "name": {
+                      "bsonType": "string"
+                    },
+                    "address": {
+                      "bsonType": "string"
+                    },
+                    "bin": {
+                      "bsonType": "string"
+                    },
+                    "tin": {
+                      "bsonType": "string"
+                    },
+                    "bank": {
+                      "bsonType": "object",
+                      "properties": {
+                        "name": {
+                          "bsonType": "string"
+                        },
+                        "account_holder_name": {
+                          "bsonType": "string"
+                        },
+                        "account_number": {
+                          "bsonType": "string"
+                        },
+                        "branch": {
+                          "bsonType": "string"
+                        },
+                        "routing_number": {
+                          "bsonType": "string"
+                        },
+                        "swift_code": {
+                          "bsonType": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "owner": {
+                  "bsonType": "object",
+                  "properties": {
+                    "name": {
+                      "bsonType": "string"
+                    },
+                    "address": {
+                      "bsonType": "string"
+                    },
+                    "nid": {
+                      "bsonType": "string"
+                    },
+                    "tin": {
+                      "bsonType": "string"
+                    },
+                    "mobile": {
+                      "bsonType": "string"
+                    },
+                    "email": {
+                      "bsonType": "string"
+                    },
+                    "relationship": {
+                      "bsonType": "string"
+                    },
+                    "photo": {
+                      "bsonType": "string"
+                    },
+                    "bank": {
+                      "bsonType": "object",
+                      "properties": {
+                        "name": {
+                          "bsonType": "string"
+                        },
+                        "account_holder_name": {
+                          "bsonType": "string"
+                        },
+                        "account_number": {
+                          "bsonType": "string"
+                        },
+                        "branch": {
+                          "bsonType": "string"
+                        },
+                        "routing_number": {
+                          "bsonType": "string"
+                        },
+                        "swift_code": {
+                          "bsonType": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "nominee": {
+                  "bsonType": "object",
+                  "properties": {
+                    "name": {
+                      "bsonType": "string"
+                    },
+                    "address": {
+                      "bsonType": "string"
+                    },
+                    "nid": {
+                      "bsonType": "string"
+                    },
+                    "tin": {
+                      "bsonType": "string"
+                    },
+                    "mobile": {
+                      "bsonType": "string"
+                    },
+                    "email": {
+                      "bsonType": "string"
+                    },
+                    "relationship": {
+                      "bsonType": "string"
+                    },
+                    "photo": {
+                      "bsonType": "string"
+                    },
+                    "bank": {
+                      "bsonType": "object",
+                      "properties": {
+                        "name": {
+                          "bsonType": "string"
+                        },
+                        "account_holder_name": {
+                          "bsonType": "string"
+                        },
+                        "account_number": {
+                          "bsonType": "string"
+                        },
+                        "branch": {
+                          "bsonType": "string"
+                        },
+                        "routing_number": {
+                          "bsonType": "string"
+                        },
+                        "swift_code": {
+                          "bsonType": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "created_by": {
+              "anyOf": [
+                {
+                  "bsonType": [
+                    "int",
+                    "long",
+                    "double",
+                    "decimal"
+                  ],
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "multipleOf": 1
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "introduced_by": {
+              "anyOf": [
+                {
+                  "bsonType": [
+                    "int",
+                    "long",
+                    "double",
+                    "decimal"
+                  ],
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "multipleOf": 1
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "introduced_at": {
+              "anyOf": [
+                {
+                  "bsonType": "date"
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "reviewed_by": {
+              "anyOf": [
+                {
+                  "bsonType": [
+                    "int",
+                    "long",
+                    "double",
+                    "decimal"
+                  ],
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "multipleOf": 1
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "reviewed_at": {
+              "anyOf": [
+                {
+                  "bsonType": "date"
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "review_reason": {
+              "anyOf": [
+                {
+                  "bsonType": "string"
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "assignment_revision": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "operation_key": {
+              "bsonType": "string"
+            },
+            "operation_fingerprint": {
+              "bsonType": "string"
+            }
+          }
+        }
+      },
+      "validationLevel": "strict",
+      "validationAction": "error",
+      "indexes": [
+        {
+          "key": {
+            "id": 1
+          },
+          "name": "ix_id_1",
+          "unique": true
+        },
+        {
+          "key": {
+            "username": 1
+          },
+          "name": "ix_username_1",
+          "unique": true
+        },
+        {
+          "key": {
+            "email": 1
+          },
+          "name": "ix_email_1",
+          "unique": true,
+          "partialFilterExpression": {
+            "email": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "key": {
+            "dealer_code": 1
+          },
+          "name": "ix_dealer_code_1",
+          "unique": true,
+          "partialFilterExpression": {
+            "dealer_code": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "key": {
+            "mill_code": 1
+          },
+          "name": "ix_mill_code_1",
+          "unique": true,
+          "partialFilterExpression": {
+            "mill_code": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "key": {
+            "employee_id": 1
+          },
+          "name": "ix_employee_id_1",
+          "unique": true,
+          "partialFilterExpression": {
+            "employee_id": {
+              "$type": "string"
+            }
+          }
+        },
+        {
+          "key": {
+            "role": 1,
+            "status": 1
+          },
+          "name": "ix_role_1_status_1"
+        },
+        {
+          "key": {
+            "introduced_by": 1,
+            "created_at": -1
+          },
+          "name": "ix_introduced_by_1_created_at_m1"
+        },
+        {
+          "key": {
+            "operation_key": 1
+          },
+          "name": "ix_operation_key_1",
+          "unique": true,
+          "partialFilterExpression": {
+            "operation_key": {
+              "$type": "string"
+            }
+          }
+        }
+      ],
+      "service_invariants": [
+        "New dealer/mill only: require dealer_profile essential data and explicit approval metadata. Pending/rejected cannot log in or have a trading party or assignment. Status active/inactive means approved for new customers. Existing accounts retain status and may have null legacy approval metadata.",
+        "Marketer creates dealer/mill only; introducer comes from authenticated user; admin optionally chooses active marketer. Immutable introduced_by/at; no silent changes on reassignment.",
+        "For new marketer use employee_id MKT-NNN; admin only creates/deactivates. Credentials hashed with bcrypt; never send hashes. Preserve numeric IDs and legacy dealer_code/MILL code usage.",
+        "New creation mutations carry a stable, namespaced server-derived operation_key; bind it to actor and normalized payload fingerprint (store the fingerprint in operation_fingerprint). Same key and same payload returns the previous result, mismatched payload fails. Old records may omit the key; never synthesize history."
+      ]
+    },
+    "parties": {
+      "purpose": "Approved trading customer; existing party ID = user ID mapping.",
+      "validator": {
+        "$jsonSchema": {
+          "bsonType": "object",
+          "required": [
+            "id",
+            "user_id",
+            "code",
+            "business_name",
+            "classification",
+            "location_codes",
+            "status"
+          ],
+          "properties": {
+            "id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "user_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "code": {
+              "bsonType": "string"
+            },
+            "business_name": {
+              "bsonType": "string"
+            },
+            "classification": {
+              "enum": [
+                "dealer",
+                "mill"
+              ]
+            },
+            "phone": {
+              "bsonType": "string"
+            },
+            "address": {
+              "bsonType": "string"
+            },
+            "location_codes": {
+              "bsonType": "array",
+              "items": {
+                "bsonType": "string"
+              }
+            },
+            "status": {
+              "enum": [
+                "active",
+                "inactive"
+              ]
+            },
+            "legacy_ledger_no": {
+              "anyOf": [
+                {
+                  "bsonType": "string"
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "bin": {
+              "bsonType": "string"
+            },
+            "tin": {
+              "bsonType": "string"
+            },
+            "created_at": {
+              "bsonType": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,3})?Z$"
+            },
+            "payment_request_revision": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            }
+          }
+        }
+      },
+      "validationLevel": "strict",
+      "validationAction": "error",
+      "indexes": [
+        {
+          "key": {
+            "id": 1
+          },
+          "name": "ix_id_1",
+          "unique": true
+        },
+        {
+          "key": {
+            "user_id": 1
+          },
+          "name": "ix_user_id_1",
+          "unique": true
+        },
+        {
+          "key": {
+            "code": 1
+          },
+          "name": "ix_code_1",
+          "unique": true
+        },
+        {
+          "key": {
+            "classification": 1,
+            "status": 1
+          },
+          "name": "ix_classification_1_status_1"
+        }
+      ],
+      "service_invariants": [
+        "Exactly one party per approved dealer/mill, including inactive; no parties for pending/rejected or staff. User and party status, name, code agree."
+      ]
+    },
+    "locations": {
+      "purpose": "Warehouse/factory master.",
+      "validator": {
+        "$jsonSchema": {
+          "bsonType": "object",
+          "required": [
+            "code",
+            "name",
+            "type",
+            "status"
+          ],
+          "properties": {
+            "code": {
+              "bsonType": "string"
+            },
+            "name": {
+              "bsonType": "string"
+            },
+            "type": {
+              "enum": [
+                "factory",
+                "warehouse"
+              ]
+            },
+            "status": {
+              "enum": [
+                "active",
+                "inactive"
+              ]
+            }
+          }
+        }
+      },
+      "validationLevel": "strict",
+      "validationAction": "error",
+      "indexes": [
+        {
+          "key": {
+            "code": 1
+          },
+          "name": "ix_code_1",
+          "unique": true
+        }
+      ],
+      "service_invariants": [
+        "Existing runtime uses FACTORY-001; multi-location is out of scope until routing changes."
+      ]
+    },
+    "products": {
+      "purpose": "Catalog with price and stock mirrors retained for current app.",
+      "validator": {
+        "$jsonSchema": {
+          "bsonType": "object",
+          "required": [
+            "id",
+            "name",
+            "sku",
+            "feed_code",
+            "category_group",
+            "category",
+            "type_species",
+            "bag_size_kg",
+            "unit",
+            "price_cents",
+            "price_tp_per_kg",
+            "price_tp_per_bag",
+            "price_mrp_per_kg",
+            "price_mrp_per_bag",
+            "stock",
+            "stock_units",
+            "status",
+            "created_at"
+          ],
+          "properties": {
+            "id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "name": {
+              "bsonType": "string"
+            },
+            "sku": {
+              "bsonType": "string"
+            },
+            "feed_code": {
+              "bsonType": "string"
+            },
+            "category_group": {
+              "enum": [
+                "Poultry & Cattle",
+                "Fish Feed: Floating",
+                "Fish Feed: Sinking"
+              ]
+            },
+            "category": {
+              "bsonType": "string"
+            },
+            "type_species": {
+              "bsonType": "string"
+            },
+            "description": {
+              "bsonType": "string"
+            },
+            "bag_size_kg": {
+              "enum": [
+                10,
+                20,
+                25,
+                40,
+                50
+              ]
+            },
+            "weight": {
+              "bsonType": "string"
+            },
+            "unit": {
+              "enum": [
+                "bag"
+              ]
+            },
+            "price_cents": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "price_tp_per_kg": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0
+            },
+            "price_tp_per_bag": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0
+            },
+            "price_mrp_per_kg": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0
+            },
+            "price_mrp_per_bag": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0
+            },
+            "base_commission_per_kg": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0
+            },
+            "duration_uses": {
+              "anyOf": [
+                {
+                  "bsonType": "string"
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "form": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "Powder",
+                    "Pellet",
+                    "Crumble"
+                  ]
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "size_mm": {
+              "anyOf": [
+                {
+                  "bsonType": [
+                    "int",
+                    "long",
+                    "double",
+                    "decimal"
+                  ],
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "protein_percent": {
+              "anyOf": [
+                {
+                  "bsonType": [
+                    "int",
+                    "long",
+                    "double",
+                    "decimal"
+                  ],
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "stock": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "stock_units": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "status": {
+              "enum": [
+                "active",
+                "inactive"
+              ]
+            },
+            "created_at": {
+              "bsonType": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,3})?Z$"
+            }
+          }
+        }
+      },
+      "validationLevel": "strict",
+      "validationAction": "error",
+      "indexes": [
+        {
+          "key": {
+            "id": 1
+          },
+          "name": "ix_id_1",
+          "unique": true
+        },
+        {
+          "key": {
+            "sku": 1
+          },
+          "name": "ix_sku_1",
+          "unique": true
+        },
+        {
+          "key": {
+            "feed_code": 1
+          },
+          "name": "ix_feed_code_1",
+          "unique": true
+        },
+        {
+          "key": {
+            "status": 1,
+            "category_group": 1,
+            "type_species": 1
+          },
+          "name": "ix_status_1_category_group_1_type_species_1"
+        }
+      ],
+      "service_invariants": [
+        "Price_cents = TP per bag in paisa, MRP >= TP; bag price derived with integer minor arithmetic. Stock mirrors balance, never independent authority."
+      ]
+    },
+    "stock_balances": {
+      "purpose": "Authoritative on-hand and reserved bag counts.",
+      "validator": {
+        "$jsonSchema": {
+          "bsonType": "object",
+          "required": [
+            "location_code",
+            "product_id",
+            "on_hand_bags",
+            "reserved_bags"
+          ],
+          "properties": {
+            "location_code": {
+              "bsonType": "string"
+            },
+            "product_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "on_hand_bags": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "reserved_bags": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            }
+          }
+        }
+      },
+      "validationLevel": "strict",
+      "validationAction": "error",
+      "indexes": [
+        {
+          "key": {
+            "location_code": 1,
+            "product_id": 1
+          },
+          "name": "ix_location_code_1_product_id_1",
+          "unique": true
+        }
+      ],
+      "service_invariants": [
+        "0 <= reserved <= on_hand; available = on_hand - reserved. Reservations correspond to remaining qty on approved/partially_fulfilled orders only."
+      ]
+    },
+    "stock_movements": {
+      "purpose": "Append-only physical stock changes.",
+      "validator": {
+        "$jsonSchema": {
+          "bsonType": "object",
+          "required": [
+            "product_id",
+            "location_code",
+            "change_qty",
+            "reason",
+            "created_at",
+            "actor_id"
+          ],
+          "properties": {
+            "product_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "location_code": {
+              "bsonType": "string"
+            },
+            "change_qty": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "reason": {
+              "bsonType": "string"
+            },
+            "created_at": {
+              "bsonType": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,3})?Z$"
+            },
+            "actor_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "order_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "invoice_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            }
+          }
+        }
+      },
+      "validationLevel": "strict",
+      "validationAction": "error",
+      "indexes": [
+        {
+          "key": {
+            "product_id": 1,
+            "created_at": -1
+          },
+          "name": "ix_product_id_1_created_at_m1"
+        },
+        {
+          "key": {
+            "invoice_id": 1
+          },
+          "name": "ix_invoice_id_1"
+        }
+      ],
+      "service_invariants": [
+        "Sum change_qty per product/location equals on_hand_bags; approval reservations aren't physical movements. Existing manual movements missing location need unambiguous backfill."
+      ]
+    },
+    "marketer_assignments": {
+      "purpose": "NEW: non-overlapping historical ownership periods; current is ended_at=null.",
+      "validator": {
+        "$jsonSchema": {
+          "bsonType": "object",
+          "required": [
+            "id",
+            "customer_id",
+            "marketer_id",
+            "assigned_at",
+            "ended_at",
+            "assigned_by",
+            "reason"
+          ],
+          "properties": {
+            "id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "customer_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "marketer_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "assigned_at": {
+              "bsonType": "date"
+            },
+            "ended_at": {
+              "anyOf": [
+                {
+                  "bsonType": "date"
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "assigned_by": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "ended_by": {
+              "anyOf": [
+                {
+                  "bsonType": [
+                    "int",
+                    "long",
+                    "double",
+                    "decimal"
+                  ],
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "multipleOf": 1
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "end_reason": {
+              "anyOf": [
+                {
+                  "bsonType": "string"
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "reason": {
+              "bsonType": "string"
+            },
+            "operation_key": {
+              "bsonType": "string"
+            },
+            "operation_fingerprint": {
+              "bsonType": "string"
+            }
+          }
+        }
+      },
+      "validationLevel": "strict",
+      "validationAction": "error",
+      "indexes": [
+        {
+          "key": {
+            "id": 1
+          },
+          "name": "ix_id_1",
+          "unique": true
+        },
+        {
+          "key": {
+            "customer_id": 1
+          },
+          "name": "ix_customer_id_1",
+          "unique": true,
+          "partialFilterExpression": {
+            "ended_at": {
+              "$type": "null"
+            }
+          }
+        },
+        {
+          "key": {
+            "customer_id": 1,
+            "assigned_at": -1
+          },
+          "name": "ix_customer_id_1_assigned_at_m1"
+        },
+        {
+          "key": {
+            "marketer_id": 1,
+            "ended_at": 1
+          },
+          "name": "ix_marketer_id_1_ended_at_1"
+        },
+        {
+          "key": {
+            "marketer_id": 1,
+            "assigned_at": -1
+          },
+          "name": "ix_marketer_id_1_assigned_at_m1"
+        },
+        {
+          "key": {
+            "operation_key": 1
+          },
+          "name": "ix_operation_key_1",
+          "unique": true,
+          "partialFilterExpression": {
+            "operation_key": {
+              "$type": "string"
+            }
+          }
+        }
+      ],
+      "service_invariants": [
+        "Admin assigns approved customer to active marketer. [assigned_at, ended_at) intervals must not overlap. Current unique partial index prevents two open assignments; service must also reject overlaps in past.",
+        "Approval creates initial interval; reassign transaction closes old and opens new, preserves original introducer. Deactivating marketer does not deactivate customers. Current marketer still owns until admin transfers.",
+        "New creation mutations carry a stable, namespaced server-derived operation_key; bind it to actor and normalized payload fingerprint (store the fingerprint in operation_fingerprint). Same key and same payload returns the previous result, mismatched payload fails. Old records may omit the key; never synthesize history."
+      ]
+    },
+    "orders": {
+      "purpose": "Order commitment and workflow; snapshot order attribution at placement.",
+      "validator": {
+        "$jsonSchema": {
+          "bsonType": "object",
+          "required": [
+            "id",
+            "order_code",
+            "user_id",
+            "status",
+            "total_cents",
+            "paid_cents",
+            "delivery_destination",
+            "created_at",
+            "updated_at",
+            "marketer_id",
+            "marketer_assignment_id"
+          ],
+          "properties": {
+            "id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "order_code": {
+              "bsonType": "string"
+            },
+            "user_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "status": {
+              "enum": [
+                "pending",
+                "approved",
+                "partially_fulfilled",
+                "ready_to_deliver",
+                "dispatched",
+                "delivered",
+                "completed",
+                "rejected",
+                "cancelled",
+                "partially_cancelled"
+              ]
+            },
+            "total_cents": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "paid_cents": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "delivery_destination": {
+              "bsonType": "string"
+            },
+            "created_at": {
+              "bsonType": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,3})?Z$"
+            },
+            "updated_at": {
+              "bsonType": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,3})?Z$"
+            },
+            "payment_revision": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "refund_reason": {
+              "bsonType": "string"
+            },
+            "marketer_id": {
+              "anyOf": [
+                {
+                  "bsonType": [
+                    "int",
+                    "long",
+                    "double",
+                    "decimal"
+                  ],
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "multipleOf": 1
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "marketer_assignment_id": {
+              "anyOf": [
+                {
+                  "bsonType": [
+                    "int",
+                    "long",
+                    "double",
+                    "decimal"
+                  ],
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "multipleOf": 1
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "operation_key": {
+              "bsonType": "string"
+            },
+            "operation_fingerprint": {
+              "bsonType": "string"
+            }
+          }
+        }
+      },
+      "validationLevel": "strict",
+      "validationAction": "error",
+      "indexes": [
+        {
+          "key": {
+            "id": 1
+          },
+          "name": "ix_id_1",
+          "unique": true
+        },
+        {
+          "key": {
+            "order_code": 1
+          },
+          "name": "ix_order_code_1",
+          "unique": true
+        },
+        {
+          "key": {
+            "user_id": 1,
+            "created_at": -1
+          },
+          "name": "ix_user_id_1_created_at_m1"
+        },
+        {
+          "key": {
+            "status": 1,
+            "created_at": -1
+          },
+          "name": "ix_status_1_created_at_m1"
+        },
+        {
+          "key": {
+            "marketer_id": 1,
+            "created_at": -1
+          },
+          "name": "ix_marketer_id_1_created_at_m1"
+        },
+        {
+          "key": {
+            "operation_key": 1
+          },
+          "name": "ix_operation_key_1",
+          "unique": true,
+          "partialFilterExpression": {
+            "operation_key": {
+              "$type": "string"
+            }
+          }
+        }
+      ],
+      "service_invariants": [
+        "Only active dealer/mill can create own orders. No inventory reservation until approval. Order amount = sum item quantity × price; paid_cents is a compatibility mirror of allocated + unused order-scoped credit. No receivable until posted invoice. Cancellation releases remaining reservation and unconsumed order credit.",
+        "New creation mutations carry a stable, namespaced server-derived operation_key; bind it to actor and normalized payload fingerprint (store the fingerprint in operation_fingerprint). Same key and same payload returns the previous result, mismatched payload fails. Old records may omit the key; never synthesize history."
+      ]
+    },
+    "order_items": {
+      "purpose": "Immutable product/price snapshots plus fulfilled quantity.",
+      "validator": {
+        "$jsonSchema": {
+          "bsonType": "object",
+          "required": [
+            "id",
+            "order_id",
+            "product_id",
+            "product_name",
+            "feed_code",
+            "bag_size_kg",
+            "quantity",
+            "unit_price_cents",
+            "fulfilled_qty"
+          ],
+          "properties": {
+            "id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "order_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "product_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "product_name": {
+              "bsonType": "string"
+            },
+            "feed_code": {
+              "bsonType": "string"
+            },
+            "bag_size_kg": {
+              "enum": [
+                10,
+                20,
+                25,
+                40,
+                50
+              ]
+            },
+            "quantity": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "fulfilled_qty": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "unit_price_cents": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "original_price_cents": {
+              "anyOf": [
+                {
+                  "bsonType": [
+                    "int",
+                    "long",
+                    "double",
+                    "decimal"
+                  ],
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "multipleOf": 1
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "price_mrp_per_bag": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "validationLevel": "strict",
+      "validationAction": "error",
+      "indexes": [
+        {
+          "key": {
+            "id": 1
+          },
+          "name": "ix_id_1",
+          "unique": true
+        },
+        {
+          "key": {
+            "order_id": 1,
+            "product_id": 1
+          },
+          "name": "ix_order_id_1_product_id_1",
+          "unique": true
+        },
+        {
+          "key": {
+            "product_id": 1
+          },
+          "name": "ix_product_id_1"
+        }
+      ],
+      "service_invariants": [
+        "0 <= fulfilled_qty <= quantity; sum invoice line bags = fulfilled_qty; prohibit marketer from original price/cost fields. Backfill missing fulfilled_qty=0 only if invoice history agrees."
+      ]
+    },
+    "invoices": {
+      "purpose": "Posted sale receivables plus immutable marketer attribution at invoice posting.",
+      "validator": {
+        "$jsonSchema": {
+          "bsonType": "object",
+          "required": [
+            "id",
+            "code",
+            "type",
+            "party_id",
+            "user_id",
+            "order_id",
+            "location_code",
+            "items",
+            "total_minor",
+            "allocated_minor",
+            "status",
+            "delivery_status",
+            "posted_at",
+            "created_by",
+            "marketer_id",
+            "marketer_assignment_id"
+          ],
+          "properties": {
+            "id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "code": {
+              "bsonType": "string"
+            },
+            "type": {
+              "enum": [
+                "sale"
+              ]
+            },
+            "party_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "user_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "order_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "location_code": {
+              "bsonType": "string"
+            },
+            "items": {
+              "bsonType": "array",
+              "items": {
+                "bsonType": "object",
+                "required": [
+                  "order_item_id",
+                  "product_id",
+                  "product_name",
+                  "bags",
+                  "quantity_grams",
+                  "unit_price_minor",
+                  "line_total_minor"
+                ],
+                "properties": {
+                  "order_item_id": {
+                    "bsonType": [
+                      "int",
+                      "long",
+                      "double",
+                      "decimal"
+                    ],
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "multipleOf": 1
+                  },
+                  "product_id": {
+                    "bsonType": [
+                      "int",
+                      "long",
+                      "double",
+                      "decimal"
+                    ],
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "multipleOf": 1
+                  },
+                  "product_name": {
+                    "bsonType": "string"
+                  },
+                  "bags": {
+                    "bsonType": [
+                      "int",
+                      "long",
+                      "double",
+                      "decimal"
+                    ],
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "multipleOf": 1
+                  },
+                  "quantity_grams": {
+                    "bsonType": [
+                      "int",
+                      "long",
+                      "double",
+                      "decimal"
+                    ],
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "multipleOf": 1
+                  },
+                  "unit_price_minor": {
+                    "bsonType": [
+                      "int",
+                      "long",
+                      "double",
+                      "decimal"
+                    ],
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "multipleOf": 1
+                  },
+                  "line_total_minor": {
+                    "bsonType": [
+                      "int",
+                      "long",
+                      "double",
+                      "decimal"
+                    ],
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "multipleOf": 1
+                  }
+                }
+              }
+            },
+            "total_minor": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "allocated_minor": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "paid_at_creation_minor": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "due_at_creation_minor": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "status": {
+              "enum": [
+                "posted"
+              ]
+            },
+            "delivery_status": {
+              "enum": [
+                "ready_to_deliver",
+                "dispatched",
+                "delivered"
+              ]
+            },
+            "delivery_destination": {
+              "bsonType": "string"
+            },
+            "vehicle_type": {
+              "bsonType": "string"
+            },
+            "vehicle_number": {
+              "bsonType": "string"
+            },
+            "authorized_person_name": {
+              "bsonType": "string"
+            },
+            "authorized_person_designation": {
+              "bsonType": "string"
+            },
+            "tp_cost_minor": {
+              "anyOf": [
+                {
+                  "bsonType": [
+                    "int",
+                    "long",
+                    "double",
+                    "decimal"
+                  ],
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "multipleOf": 1
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "dispatched_at": {
+              "anyOf": [
+                {
+                  "bsonType": "date"
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "dispatched_by": {
+              "anyOf": [
+                {
+                  "bsonType": [
+                    "int",
+                    "long",
+                    "double",
+                    "decimal"
+                  ],
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "multipleOf": 1
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "delivered_at": {
+              "anyOf": [
+                {
+                  "bsonType": "date"
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "delivered_by": {
+              "anyOf": [
+                {
+                  "bsonType": [
+                    "int",
+                    "long",
+                    "double",
+                    "decimal"
+                  ],
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "multipleOf": 1
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "posted_at": {
+              "bsonType": "date"
+            },
+            "created_by": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "marketer_id": {
+              "anyOf": [
+                {
+                  "bsonType": [
+                    "int",
+                    "long",
+                    "double",
+                    "decimal"
+                  ],
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "multipleOf": 1
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "marketer_assignment_id": {
+              "anyOf": [
+                {
+                  "bsonType": [
+                    "int",
+                    "long",
+                    "double",
+                    "decimal"
+                  ],
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "multipleOf": 1
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "operation_key": {
+              "bsonType": "string"
+            },
+            "operation_fingerprint": {
+              "bsonType": "string"
+            }
+          }
+        }
+      },
+      "validationLevel": "strict",
+      "validationAction": "error",
+      "indexes": [
+        {
+          "key": {
+            "id": 1
+          },
+          "name": "ix_id_1",
+          "unique": true
+        },
+        {
+          "key": {
+            "code": 1
+          },
+          "name": "ix_code_1",
+          "unique": true
+        },
+        {
+          "key": {
+            "party_id": 1,
+            "posted_at": -1
+          },
+          "name": "ix_party_id_1_posted_at_m1"
+        },
+        {
+          "key": {
+            "user_id": 1,
+            "posted_at": -1
+          },
+          "name": "ix_user_id_1_posted_at_m1"
+        },
+        {
+          "key": {
+            "order_id": 1
+          },
+          "name": "ix_order_id_1"
+        },
+        {
+          "key": {
+            "delivery_status": 1,
+            "posted_at": -1
+          },
+          "name": "ix_delivery_status_1_posted_at_m1"
+        },
+        {
+          "key": {
+            "marketer_id": 1,
+            "posted_at": -1
+          },
+          "name": "ix_marketer_id_1_posted_at_m1"
+        },
+        {
+          "key": {
+            "marketer_assignment_id": 1
+          },
+          "name": "ix_marketer_assignment_id_1"
+        },
+        {
+          "key": {
+            "operation_key": 1
+          },
+          "name": "ix_operation_key_1",
+          "unique": true,
+          "partialFilterExpression": {
+            "operation_key": {
+              "$type": "string"
+            }
+          }
+        }
+      ],
+      "service_invariants": [
+        "At posting, snapshot open assignment for customer at posted_at; both attribution fields null if unassigned. Never recompute historical revenue from current assignee. Same customer write fence as reassignment; post invoice and stock/ledger/events atomically.",
+        "Invoice total = sum line totals; allocation <= total; original due+paid=total. Return/credit-note posting not implemented in baseline; do not invent negative receipts. Future approved reversal must reference original invoice and inherit attribution.",
+        "New creation mutations carry a stable, namespaced server-derived operation_key; bind it to actor and normalized payload fingerprint (store the fingerprint in operation_fingerprint). Same key and same payload returns the previous result, mismatched payload fails. Old records may omit the key; never synthesize history."
+      ]
+    },
+    "payments": {
+      "purpose": "Receipts and explicit internal credit transfers. Embedded allocations retained.",
+      "validator": {
+        "$jsonSchema": {
+          "bsonType": "object",
+          "required": [
+            "id",
+            "code",
+            "party_id",
+            "user_id",
+            "order_id",
+            "payment_scope",
+            "payment_source",
+            "internal_allocation",
+            "amount_minor",
+            "amount_cents",
+            "transferred_minor",
+            "unallocated_minor",
+            "allocations",
+            "source_receipts",
+            "method",
+            "reference",
+            "status",
+            "erp",
+            "created_at"
+          ],
+          "properties": {
+            "id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "code": {
+              "bsonType": "string"
+            },
+            "party_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "user_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "order_id": {
+              "anyOf": [
+                {
+                  "bsonType": [
+                    "int",
+                    "long",
+                    "double",
+                    "decimal"
+                  ],
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "multipleOf": 1
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "payment_scope": {
+              "enum": [
+                "global",
+                "order"
+              ]
+            },
+            "payment_source": {
+              "enum": [
+                "admin",
+                "customer_request",
+                "development_simulation",
+                "internal_credit",
+                "order_credit_release"
+              ]
+            },
+            "internal_allocation": {
+              "bsonType": "bool"
+            },
+            "source_receipts": {
+              "bsonType": "array",
+              "items": {
+                "bsonType": "object",
+                "required": [
+                  "payment_id",
+                  "amount_minor"
+                ],
+                "properties": {
+                  "payment_id": {
+                    "bsonType": [
+                      "int",
+                      "long",
+                      "double",
+                      "decimal"
+                    ],
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "multipleOf": 1
+                  },
+                  "amount_minor": {
+                    "bsonType": [
+                      "int",
+                      "long",
+                      "double",
+                      "decimal"
+                    ],
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "multipleOf": 1
+                  }
+                }
+              }
+            },
+            "source_order_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "transferred_minor": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "amount_minor": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "amount_cents": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "unallocated_minor": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "allocations": {
+              "bsonType": "array",
+              "items": {
+                "bsonType": "object",
+                "required": [
+                  "invoice_id",
+                  "amount_minor",
+                  "at",
+                  "actor_id"
+                ],
+                "properties": {
+                  "invoice_id": {
+                    "bsonType": [
+                      "int",
+                      "long",
+                      "double",
+                      "decimal"
+                    ],
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "multipleOf": 1
+                  },
+                  "amount_minor": {
+                    "bsonType": [
+                      "int",
+                      "long",
+                      "double",
+                      "decimal"
+                    ],
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "multipleOf": 1
+                  },
+                  "at": {
+                    "bsonType": "date"
+                  },
+                  "actor_id": {
+                    "bsonType": [
+                      "int",
+                      "long",
+                      "double",
+                      "decimal"
+                    ],
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "multipleOf": 1
+                  }
+                }
+              }
+            },
+            "order_transfers": {
+              "bsonType": "array",
+              "items": {
+                "bsonType": "object",
+                "required": [
+                  "order_id",
+                  "amount_minor",
+                  "at",
+                  "actor_id"
+                ],
+                "properties": {
+                  "order_id": {
+                    "bsonType": [
+                      "int",
+                      "long",
+                      "double",
+                      "decimal"
+                    ],
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "multipleOf": 1
+                  },
+                  "amount_minor": {
+                    "bsonType": [
+                      "int",
+                      "long",
+                      "double",
+                      "decimal"
+                    ],
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "multipleOf": 1
+                  },
+                  "at": {
+                    "bsonType": "date"
+                  },
+                  "actor_id": {
+                    "bsonType": [
+                      "int",
+                      "long",
+                      "double",
+                      "decimal"
+                    ],
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "multipleOf": 1
+                  }
+                }
+              }
+            },
+            "method": {
+              "bsonType": "string"
+            },
+            "reference": {
+              "bsonType": "string"
+            },
+            "status": {
+              "enum": [
+                "processed",
+                "pending_verification",
+                "rejected"
+              ]
+            },
+            "erp": {
+              "bsonType": "bool"
+            },
+            "verified_by": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "verified_at": {
+              "bsonType": "date"
+            },
+            "reviewed_by": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "reviewed_at": {
+              "bsonType": "date"
+            },
+            "created_at": {
+              "bsonType": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,3})?Z$"
+            },
+            "operation_key": {
+              "bsonType": "string"
+            },
+            "operation_fingerprint": {
+              "bsonType": "string"
+            }
+          }
+        }
+      },
+      "validationLevel": "strict",
+      "validationAction": "error",
+      "indexes": [
+        {
+          "key": {
+            "id": 1
+          },
+          "name": "ix_id_1",
+          "unique": true
+        },
+        {
+          "key": {
+            "code": 1
+          },
+          "name": "ix_code_1",
+          "unique": true
+        },
+        {
+          "key": {
+            "party_id": 1,
+            "status": 1,
+            "created_at": -1
+          },
+          "name": "ix_party_id_1_status_1_created_at_m1"
+        },
+        {
+          "key": {
+            "order_id": 1,
+            "status": 1
+          },
+          "name": "ix_order_id_1_status_1"
+        },
+        {
+          "key": {
+            "party_id": 1,
+            "method": 1,
+            "reference": 1
+          },
+          "name": "ix_party_id_1_method_1_reference_1"
+        },
+        {
+          "key": {
+            "operation_key": 1
+          },
+          "name": "ix_operation_key_1",
+          "unique": true,
+          "partialFilterExpression": {
+            "operation_key": {
+              "$type": "string"
+            }
+          }
+        }
+      ],
+      "service_invariants": [
+        "External receipts count as cash received only when processed; amount_minor=amount_cents, ledger negative. Internal rows have amount_minor=amount_cents=0, transferred_minor=sum(source_receipts), no ledger cash posting.",
+        "Conservation per processed receipt: amount OR transferred = unallocated + sum invoice allocations + outgoing transfers + settled/reserved refunds (declines release). Only same party/order credit can fund invoice; global requires explicit transfer; pending/rejected request unallocated=0, no ledger. Production simulation prohibited. Manual reference uniqueness policy not changed; server operation idempotency required.",
+        "New creation mutations carry a stable, namespaced server-derived operation_key; bind it to actor and normalized payload fingerprint (store the fingerprint in operation_fingerprint). Same key and same payload returns the previous result, mismatched payload fails. Old records may omit the key; never synthesize history.",
+        "Historical pending_verification/rejected and customer_request values are retained for compatibility only. Current external staff receipts are processed immediately; development simulation is development-only. No verification queue."
+      ]
+    },
+    "refunds": {
+      "purpose": "Refund credit consumption and lifecycle.",
+      "validator": {
+        "$jsonSchema": {
+          "bsonType": "object",
+          "required": [
+            "id",
+            "code",
+            "party_id",
+            "user_id",
+            "order_id",
+            "amount_minor",
+            "reason",
+            "method",
+            "reference",
+            "status",
+            "created_at",
+            "created_by"
+          ],
+          "properties": {
+            "id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "code": {
+              "bsonType": "string"
+            },
+            "party_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "user_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "order_id": {
+              "anyOf": [
+                {
+                  "bsonType": [
+                    "int",
+                    "long",
+                    "double",
+                    "decimal"
+                  ],
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "multipleOf": 1
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "amount_minor": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "reason": {
+              "bsonType": "string"
+            },
+            "method": {
+              "bsonType": "string"
+            },
+            "reference": {
+              "bsonType": "string"
+            },
+            "status": {
+              "enum": [
+                "pending",
+                "accepted",
+                "declined",
+                "refunded"
+              ]
+            },
+            "created_at": {
+              "bsonType": "date"
+            },
+            "refunded_at": {
+              "bsonType": "date"
+            },
+            "responded_at": {
+              "bsonType": "date"
+            },
+            "created_by": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "confirmed_by": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "reserved_receipts": {
+              "bsonType": "array",
+              "items": {
+                "bsonType": "object",
+                "required": [
+                  "payment_id",
+                  "amount_minor"
+                ],
+                "properties": {
+                  "payment_id": {
+                    "bsonType": [
+                      "int",
+                      "long",
+                      "double",
+                      "decimal"
+                    ],
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "multipleOf": 1
+                  },
+                  "amount_minor": {
+                    "bsonType": [
+                      "int",
+                      "long",
+                      "double",
+                      "decimal"
+                    ],
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "multipleOf": 1
+                  }
+                }
+              }
+            },
+            "operation_key": {
+              "bsonType": "string"
+            },
+            "operation_fingerprint": {
+              "bsonType": "string"
+            }
+          }
+        }
+      },
+      "validationLevel": "strict",
+      "validationAction": "error",
+      "indexes": [
+        {
+          "key": {
+            "id": 1
+          },
+          "name": "ix_id_1",
+          "unique": true
+        },
+        {
+          "key": {
+            "code": 1
+          },
+          "name": "ix_code_1",
+          "unique": true
+        },
+        {
+          "key": {
+            "user_id": 1,
+            "created_at": -1
+          },
+          "name": "ix_user_id_1_created_at_m1"
+        },
+        {
+          "key": {
+            "party_id": 1,
+            "status": 1
+          },
+          "name": "ix_party_id_1_status_1"
+        },
+        {
+          "key": {
+            "operation_key": 1
+          },
+          "name": "ix_operation_key_1",
+          "unique": true,
+          "partialFilterExpression": {
+            "operation_key": {
+              "$type": "string"
+            }
+          }
+        }
+      ],
+      "service_invariants": [
+        "Refund <= available credit. Capture exact consumed receipt IDs and amounts for new refunds; pending/accepted/settled sources are unavailable, declined releases sources. Only settled refund posts positive ledger amount; no revenue impact. Current UI settles directly; retain historical statuses, no new approval workflow implied.",
+        "New creation mutations carry a stable, namespaced server-derived operation_key; bind it to actor and normalized payload fingerprint (store the fingerprint in operation_fingerprint). Same key and same payload returns the previous result, mismatched payload fails. Old records may omit the key; never synthesize history.",
+        "Historical pending/accepted/declined request values are retained for compatibility. Current staff refund operation records settled refunds; no new customer refund-request workflow."
+      ]
+    },
+    "ledger_entries": {
+      "purpose": "Append-only signed customer accounting postings (not marketer revenue).",
+      "validator": {
+        "$jsonSchema": {
+          "bsonType": "object",
+          "required": [
+            "party_id",
+            "source_type",
+            "source_id",
+            "kind",
+            "amount_minor",
+            "posting_key",
+            "effective_at",
+            "created_at",
+            "actor_id"
+          ],
+          "properties": {
+            "party_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "source_type": {
+              "enum": [
+                "invoice",
+                "payment",
+                "refund"
+              ]
+            },
+            "source_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "kind": {
+              "enum": [
+                "invoice",
+                "payment",
+                "refund"
+              ]
+            },
+            "amount_minor": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "posting_key": {
+              "bsonType": "string"
+            },
+            "effective_at": {
+              "bsonType": "date"
+            },
+            "created_at": {
+              "bsonType": "date"
+            },
+            "actor_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "note": {
+              "bsonType": "string"
+            }
+          }
+        }
+      },
+      "validationLevel": "strict",
+      "validationAction": "error",
+      "indexes": [
+        {
+          "key": {
+            "posting_key": 1
+          },
+          "name": "ix_posting_key_1",
+          "unique": true
+        },
+        {
+          "key": {
+            "party_id": 1,
+            "effective_at": 1
+          },
+          "name": "ix_party_id_1_effective_at_1"
+        },
+        {
+          "key": {
+            "source_type": 1,
+            "source_id": 1
+          },
+          "name": "ix_source_type_1_source_id_1"
+        }
+      ],
+      "service_invariants": [
+        "Positive sale/refund, negative cash receipt; no internal transfer postings. Every source posting unique. Party balance != billed outstanding due when unapplied credit exists."
+      ]
+    },
+    "daily_financials": {
+      "purpose": "Rebuildable Dhaka-day financial projection; string _id per day.",
+      "validator": {
+        "$jsonSchema": {
+          "bsonType": "object",
+          "required": [
+            "_id",
+            "business_date",
+            "parties",
+            "totals"
+          ],
+          "properties": {
+            "_id": {
+              "bsonType": "string"
+            },
+            "business_date": {
+              "bsonType": "string"
+            },
+            "parties": {
+              "bsonType": "object",
+              "additionalProperties": {
+                "bsonType": "object",
+                "required": [
+                  "due_minor",
+                  "global_unadjusted_minor",
+                  "order_unadjusted_minor",
+                  "received_minor",
+                  "refunded_minor"
+                ],
+                "properties": {
+                  "due_minor": {
+                    "bsonType": [
+                      "int",
+                      "long",
+                      "double",
+                      "decimal"
+                    ],
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "multipleOf": 1
+                  },
+                  "global_unadjusted_minor": {
+                    "bsonType": [
+                      "int",
+                      "long",
+                      "double",
+                      "decimal"
+                    ],
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "multipleOf": 1
+                  },
+                  "order_unadjusted_minor": {
+                    "bsonType": [
+                      "int",
+                      "long",
+                      "double",
+                      "decimal"
+                    ],
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "multipleOf": 1
+                  },
+                  "received_minor": {
+                    "bsonType": [
+                      "int",
+                      "long",
+                      "double",
+                      "decimal"
+                    ],
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "multipleOf": 1
+                  },
+                  "refunded_minor": {
+                    "bsonType": [
+                      "int",
+                      "long",
+                      "double",
+                      "decimal"
+                    ],
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "multipleOf": 1
+                  }
+                }
+              }
+            },
+            "totals": {
+              "bsonType": "object",
+              "required": [
+                "due_minor",
+                "global_unadjusted_minor",
+                "order_unadjusted_minor",
+                "received_minor",
+                "refunded_minor"
+              ],
+              "properties": {
+                "due_minor": {
+                  "bsonType": [
+                    "int",
+                    "long",
+                    "double",
+                    "decimal"
+                  ],
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "multipleOf": 1
+                },
+                "global_unadjusted_minor": {
+                  "bsonType": [
+                    "int",
+                    "long",
+                    "double",
+                    "decimal"
+                  ],
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "multipleOf": 1
+                },
+                "order_unadjusted_minor": {
+                  "bsonType": [
+                    "int",
+                    "long",
+                    "double",
+                    "decimal"
+                  ],
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "multipleOf": 1
+                },
+                "received_minor": {
+                  "bsonType": [
+                    "int",
+                    "long",
+                    "double",
+                    "decimal"
+                  ],
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "multipleOf": 1
+                },
+                "refunded_minor": {
+                  "bsonType": [
+                    "int",
+                    "long",
+                    "double",
+                    "decimal"
+                  ],
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "multipleOf": 1
+                }
+              }
+            },
+            "created_at": {
+              "bsonType": "date"
+            },
+            "updated_at": {
+              "bsonType": "date"
+            }
+          }
+        }
+      },
+      "validationLevel": "strict",
+      "validationAction": "error",
+      "indexes": [],
+      "service_invariants": [
+        "Projection only; replay authoritative posted invoices, verified receipts/allocations/transfers/refunds. Close totals = sum per-party; no direct edits. Existing per-day embedded map has size limit; partition later if needed.",
+        "Default fixtures include one zero baseline; custom seed rows and dates are imported unchanged."
+      ]
+    },
+    "audit_logs": {
+      "purpose": "Existing append-only actor/action trail.",
+      "validator": {
+        "$jsonSchema": {
+          "bsonType": "object",
+          "required": [
+            "actor_id",
+            "action",
+            "entity",
+            "entity_id",
+            "created_at"
+          ],
+          "properties": {
+            "actor_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "action": {
+              "bsonType": "string"
+            },
+            "entity": {
+              "bsonType": "string"
+            },
+            "entity_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "created_at": {
+              "bsonType": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,3})?Z$"
+            },
+            "credit_transferred_minor": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "details": {
+              "bsonType": "object"
+            }
+          }
+        }
+      },
+      "validationLevel": "strict",
+      "validationAction": "error",
+      "indexes": [
+        {
+          "key": {
+            "entity": 1,
+            "entity_id": 1,
+            "created_at": -1
+          },
+          "name": "ix_entity_1_entity_id_1_created_at_m1"
+        },
+        {
+          "key": {
+            "actor_id": 1,
+            "created_at": -1
+          },
+          "name": "ix_actor_id_1_created_at_m1"
+        }
+      ],
+      "service_invariants": [
+        "No password/NID/bank payload. Transactional business mutation audit (including review/reassignment). Retain legacy log history."
+      ]
+    },
+    "activity_events": {
+      "purpose": "Existing ERP posting/business history.",
+      "validator": {
+        "$jsonSchema": {
+          "bsonType": "object",
+          "required": [
+            "type",
+            "entity_type",
+            "entity_id",
+            "party_id",
+            "actor_id",
+            "created_at",
+            "delivery_status"
+          ],
+          "properties": {
+            "type": {
+              "bsonType": "string"
+            },
+            "entity_type": {
+              "bsonType": "string"
+            },
+            "entity_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "party_id": {
+              "anyOf": [
+                {
+                  "bsonType": [
+                    "int",
+                    "long",
+                    "double",
+                    "decimal"
+                  ],
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "multipleOf": 1
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "actor_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "created_at": {
+              "bsonType": "date"
+            },
+            "delivery_status": {
+              "bsonType": "string"
+            },
+            "event_key": {
+              "bsonType": "string"
+            }
+          }
+        }
+      },
+      "validationLevel": "strict",
+      "validationAction": "error",
+      "indexes": [
+        {
+          "key": {
+            "entity_type": 1,
+            "entity_id": 1,
+            "created_at": -1
+          },
+          "name": "ix_entity_type_1_entity_id_1_created_at_m1"
+        },
+        {
+          "key": {
+            "event_key": 1
+          },
+          "name": "ix_event_key_1",
+          "unique": true,
+          "partialFilterExpression": {
+            "event_key": {
+              "$type": "string"
+            }
+          }
+        }
+      ],
+      "service_invariants": [
+        "Keep accounting activity events; stable event_key for new notification-worthy actions; no secret payload."
+      ]
+    },
+    "notifications": {
+      "purpose": "NEW: durable recipient-specific in-app messages/read state.",
+      "validator": {
+        "$jsonSchema": {
+          "bsonType": "object",
+          "required": [
+            "id",
+            "event_key",
+            "recipient_id",
+            "event_type",
+            "entity_type",
+            "entity_id",
+            "title",
+            "message",
+            "section",
+            "created_at",
+            "read_at"
+          ],
+          "properties": {
+            "id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "event_key": {
+              "bsonType": "string"
+            },
+            "recipient_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "event_type": {
+              "bsonType": "string"
+            },
+            "entity_type": {
+              "bsonType": "string"
+            },
+            "entity_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "actor_id": {
+              "anyOf": [
+                {
+                  "bsonType": [
+                    "int",
+                    "long",
+                    "double",
+                    "decimal"
+                  ],
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "multipleOf": 1
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            },
+            "title": {
+              "bsonType": "string"
+            },
+            "message": {
+              "bsonType": "string"
+            },
+            "section": {
+              "enum": [
+                "overview",
+                "users",
+                "marketers",
+                "customer-sales",
+                "products",
+                "orders",
+                "deliveries",
+                "invoices",
+                "payments",
+                "ledger",
+                "profile"
+              ]
+            },
+            "created_at": {
+              "bsonType": "date"
+            },
+            "read_at": {
+              "anyOf": [
+                {
+                  "bsonType": "date"
+                },
+                {
+                  "bsonType": "null"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "validationLevel": "strict",
+      "validationAction": "error",
+      "indexes": [
+        {
+          "key": {
+            "id": 1
+          },
+          "name": "ix_id_1",
+          "unique": true
+        },
+        {
+          "key": {
+            "event_key": 1,
+            "recipient_id": 1
+          },
+          "name": "ix_event_key_1_recipient_id_1",
+          "unique": true
+        },
+        {
+          "key": {
+            "recipient_id": 1,
+            "created_at": -1,
+            "id": -1
+          },
+          "name": "ix_recipient_id_1_created_at_m1_id_m1"
+        },
+        {
+          "key": {
+            "recipient_id": 1,
+            "read_at": 1,
+            "created_at": -1
+          },
+          "name": "ix_recipient_id_1_read_at_1_created_at_m1"
+        }
+      ],
+      "service_invariants": [
+        "Server resolves recipients by role/ownership/assignment; notification event idempotent per recipient. At read, revalidate visibility and redact/hide old scoped details after reassignment. Marketers get registration/approval/reassignment only; optional sanitized sales notifications only if approved, never payments/ledger notifications. Read_at per recipient; no broadcast of financial data."
+      ]
+    },
+    "notification_read_states": {
+      "purpose": "Legacy section cursor state; retained for migration, no new v2 notification writes.",
+      "validator": {
+        "$jsonSchema": {
+          "bsonType": "object",
+          "required": [
+            "user_id",
+            "baseline",
+            "read"
+          ],
+          "properties": {
+            "user_id": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "baseline": {
+              "bsonType": "string"
+            },
+            "read": {
+              "bsonType": "object"
+            }
+          }
+        }
+      },
+      "validationLevel": "strict",
+      "validationAction": "error",
+      "indexes": [
+        {
+          "key": {
+            "user_id": 1
+          },
+          "name": "ix_user_id_1",
+          "unique": true
+        }
+      ],
+      "service_invariants": [
+        "Existing legacy cursors not mixed with new per-notification read_at. Cutover policy: retain old history, no noisy historical replay.",
+        "Legacy compatibility collection; current notifications store read_at per recipient, so fresh initialization leaves this empty."
+      ]
+    },
+    "import_batches": {
+      "purpose": "Existing import audit registry; reserved for approved actual import operations.",
+      "validator": {
+        "$jsonSchema": {
+          "bsonType": "object",
+          "properties": {
+            "checksum": {
+              "bsonType": "string"
+            },
+            "created_at": {
+              "anyOf": [
+                {
+                  "bsonType": "date"
+                },
+                {
+                  "bsonType": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,3})?Z$"
+                }
+              ]
+            },
+            "created_by": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            },
+            "status": {
+              "bsonType": "string"
+            }
+          }
+        }
+      },
+      "validationLevel": "strict",
+      "validationAction": "error",
+      "indexes": [
+        {
+          "key": {
+            "checksum": 1
+          },
+          "name": "ix_checksum_1",
+          "unique": true,
+          "partialFilterExpression": {
+            "checksum": {
+              "$type": "string"
+            }
+          }
+        }
+      ],
+      "service_invariants": [
+        "Baseline has no active importer writing this collection; preserve legacy docs; no invented imports.",
+        "Retained compatibility collection; fresh initialization leaves this empty."
+      ]
+    },
+    "counters": {
+      "purpose": "Atomic numeric ID and display code sequences; string _id.",
+      "validator": {
+        "$jsonSchema": {
+          "bsonType": "object",
+          "required": [
+            "_id",
+            "value"
+          ],
+          "properties": {
+            "_id": {
+              "bsonType": "string"
+            },
+            "value": {
+              "bsonType": [
+                "int",
+                "long",
+                "double",
+                "decimal"
+              ],
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "multipleOf": 1
+            }
+          }
+        }
+      },
+      "validationLevel": "strict",
+      "validationAction": "error",
+      "indexes": [],
+      "service_invariants": [
+        "Counter >= highest assigned numeric ID/code sequence; no countDocuments allocation; extend current counter allowlist for marketer_assignments, notifications, business_marketer."
+      ]
+    }
+  }
+}

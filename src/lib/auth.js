@@ -23,7 +23,7 @@ export async function currentUser() {
     const user = await (
       await collection('users')
     ).findOne(lookup, { projection: { password_hash: 0 } });
-    return user?.status === 'active' ? plain(user) : null;
+    return user?.status === 'active' && ['admin','moderator','dealer','mill','marketer'].includes(user.role) ? plain(user) : null;
   } catch {
     return null;
   }

@@ -1,4 +1,6 @@
 'use client';
+import { ListSkeleton } from '../ui/Loading';
+import { actionFeedback } from '../ui/action-feedback';
 
 import { ShoppingCart as ActionShoppingCart } from 'lucide-react';
 import { useEffect, useState, useTransition } from 'react';
@@ -78,12 +80,12 @@ export default function DealerCart({ userId, onDone, address }) {
     start(async () => {
       setError('');
       try {
-        const result = await createOrder(entries.map(x => ({
+        const result = await actionFeedback(()=>createOrder(entries.map(x => ({
           product_id: x.product.id,
           quantity: x.quantity,
           ...(prices[x.product.id] != null && prices[x.product.id] !== ''
             ? { unit_price_cents: x.price } : {}),
-        })), destination);
+        })), destination),{loading:'Placing order…',success:'Order placed successfully',failure:'Unable to confirm checkout. Check your orders before retrying.',reload:true});
         if (result.error) { setError(result.error); return; }
         localStorage.removeItem(KEY);
         localStorage.removeItem(PRICE_KEY);
@@ -97,7 +99,7 @@ export default function DealerCart({ userId, onDone, address }) {
     });
   }
 
-  if (!ready) return null;
+  if (!ready || loading) return <Card className="p-5"><ListSkeleton label="Loading cart…"/></Card>;
   return (
     <Card className="p-5 sm:p-7">
       <div className="flex justify-between items-center mb-5">

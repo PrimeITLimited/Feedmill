@@ -1,4 +1,5 @@
 'use client';
+import { actionFeedback } from '../ui/action-feedback';
 import { Save as ActionSave } from 'lucide-react';
 import { useState } from 'react';
 import { updateProfile } from '../../app/actions';
@@ -24,7 +25,7 @@ export function ProfileForm({ user, onDone }) {
     setBusy(true);
     setError('');
     const { photo, ...account } = form;
-    const r = await updateProfile(account);
+    const r = await actionFeedback(()=>updateProfile(account),{success:'Profile updated'});
     setBusy(false);
     if (r.error) setError(r.error);
     else onDone();

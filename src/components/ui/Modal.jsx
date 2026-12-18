@@ -32,9 +32,10 @@ export function Modal({ title, onClose, children, wide = false, orderOverview = 
     function key(e) {
       const dialogs = document.querySelectorAll('[data-bottom-sheet]');
       if (dialogs[dialogs.length - 1] !== sheet.current) return;
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dismissRef.current(); }
+      const menu = sheet.current.parentElement.querySelector('[data-row-actions-menu]');
+      if (e.key === 'Escape') { if(menu)return; e.preventDefault(); e.stopPropagation(); dismissRef.current(); }
       if (e.key === 'Tab') {
-        const items = Array.from(sheet.current.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]')).filter(el => el.getClientRects().length && el.tabIndex >= 0);
+        const items = Array.from((menu || sheet.current).querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]')).filter(el => el.getClientRects().length && el.tabIndex >= 0);
         if (!items.length) { e.preventDefault(); return; }
         const first = items[0], last = items[items.length - 1];
         if (!items.includes(document.activeElement) || (e.shiftKey && document.activeElement === first) || (!e.shiftKey && document.activeElement === last)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }

@@ -1,0 +1,50 @@
+[
+  {
+    "_id": "users",
+    "value": 1
+  },
+  {
+    "_id": "products",
+    "value": 20
+  },
+  {
+    "_id": "orders",
+    "value": 0
+  },
+  {
+    "_id": "order_items",
+    "value": 0
+  },
+  {
+    "_id": "invoices",
+    "value": 0
+  },
+  {
+    "_id": "payments",
+    "value": 0
+  },
+  {
+    "_id": "refunds",
+    "value": 0
+  },
+  {
+    "_id": "marketer_assignments",
+    "value": 0
+  },
+  {
+    "_id": "notifications",
+    "value": 0
+  },
+  {
+    "_id": "business_dealer",
+    "value": 0
+  },
+  {
+    "_id": "business_mill",
+    "value": 0
+  },
+  {
+    "_id": "business_marketer",
+    "value": 0
+  }
+]

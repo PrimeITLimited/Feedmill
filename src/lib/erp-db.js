@@ -23,7 +23,7 @@ export async function ensureErpIndexes() {
 export async function partyForUser(user, session) {
   const db = await database();
   const party = await db.collection('parties').findOne({ user_id: user.id }, { session });
-  if (!party) throw Error('Customer party is not initialized. Run npm run seed:erp.');
+  if (!party) throw Error('Customer party is not initialized. Contact an administrator to reconcile the account.');
   return party;
 }
 export async function postLedger({ partyId, sourceType, sourceId, kind, amountMinor, actorId, session, key, note = '' }) {

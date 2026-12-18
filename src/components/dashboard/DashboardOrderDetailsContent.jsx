@@ -1,4 +1,5 @@
 'use client';
+import {ListSkeleton} from '../ui/Loading';
 
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -19,7 +20,7 @@ export default function DashboardOrderDetailsContent({ modal, setModal, admin, b
     return () => { active = false; };
   }, [id]);
   if (error) return <p role="alert" className="text-danger py-8">{error}</p>;
-  if (!detail || detail.order.id !== id) return <p role="status" className="text-secondary py-12 text-center">Loading order details…</p>;
+  if (!detail || detail.order.id !== id) return <ListSkeleton label="Loading order details…"/>;
   const { order, items, invoices } = detail;
   const closed = ['cancelled', 'partially_cancelled', 'rejected'].includes(order.status);
   const lines = items.map(item => {
@@ -55,7 +56,7 @@ export default function DashboardOrderDetailsContent({ modal, setModal, admin, b
       <h4 className="font-semibold">Product breakdown</h4>
       <div className="overflow-x-auto min-w-0 max-w-full rounded-2xl border border-border"><table className="text-left w-max min-w-full table-auto whitespace-nowrap"><thead className="text-xs text-secondary bg-canvas"><tr>{['SL No.','Product','Applied price','Ordered','Invoiced','Dispatched','Delivered','Remaining','Cancelled','Remaining value'].map(label=><th key={label} scope="col" className="px-3 py-3 font-medium">{label}</th>)}</tr></thead><tbody>{lines.map((line,index)=><tr key={line.id ?? index} className="border-t border-border"><td className="px-4 py-3 whitespace-nowrap tabular-nums text-muted">{index + 1}</td><td className={cell}><p className="font-medium">{line.product_name || line.name || 'Product reference unavailable'}</p><p className="text-xs text-secondary">{line.feed_code || '—'}</p>{admin && <p className="mt-1 text-xs text-secondary">{line.original_price_cents != null ? <>Original: <span className="font-semibold text-current">{money(line.original_price_cents)} / bag</span></> : line.current_catalog_price_cents != null ? <>Current catalog: {money(line.current_catalog_price_cents)} / bag <span className="text-muted">(original unavailable)</span></> : 'Original price unavailable'}</p>}</td><td className={cell}><p className="font-medium tabular-nums">{money(line.unit_price_cents)}</p><p className="text-xs text-secondary">/ bag</p></td>{['ordered','invoicedQty','dispatched','received','remaining','cancelled'].map(key=><td key={key} className={cell}><p className="font-medium">{line[key]} bags</p><p className="text-xs text-secondary">{formatKg(itemQuantityKg(line,line[key]))}</p></td>)}<td className={cell}>{money(line.remaining * Number(line.unit_price_cents || 0))}</td></tr>)}</tbody></table>{!lines.length && <p className="p-4 text-sm text-secondary">No product lines found.</p>}</div>
     </section>
-    <section className="rounded-2xl bg-canvas p-5 space-y-3"><h4 className="font-semibold">Invoice and payment summary</h4><div className="grid grid-cols-1 sm:grid-cols-3 gap-4">{[['Posted invoices',invoiced],['Allocated payments',paid],['Outstanding invoice balance',Math.max(0,invoiced-paid)]].map(([label,n])=><div key={label}><p className="text-xs text-secondary">{label}</p><p className="font-semibold text-lg">{money(n)}</p></div>)}</div><p className="text-xs text-secondary">Order Credit is the remaining verified credit reserved for this order. It is applied to its posted invoices; global credit is separate.</p></section>
+    <section className="rounded-2xl bg-canvas p-5 space-y-3"><h4 className="font-semibold">Invoice and payment summary</h4><div className="grid grid-cols-1 sm:grid-cols-3 gap-4">{[['Posted invoices',invoiced],['Allocated payments',paid],['Outstanding invoice balance',Math.max(0,invoiced-paid)]].map(([label,n])=><div key={label}><p className="text-xs text-secondary">{label}</p><p className="font-semibold text-lg">{money(n)}</p></div>)}</div><p className="text-xs text-secondary">Order Credit is the remaining credit reserved for this order. It is applied to its posted invoices; global credit is separate.</p></section>
     {order.refund_reason && <div className="rounded-2xl bg-canvas p-4"><h4 className="font-medium text-sm">Cancellation reason</h4><p className="text-sm text-secondary mt-1 break-words">{order.refund_reason}</p></div>}
     {footer && createPortal(<OrderActions order={{...order, invoice_due_cents:Math.max(0,invoiced-paid)}} invoices={invoices} admin={admin} busy={busy} perform={perform} setModal={setModal} overview />, footer)}
   </div>;

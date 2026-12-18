@@ -7,8 +7,13 @@ export async function getCustomerOverview(customerId) {
   const id = Number(customerId);
   if (!Number.isSafeInteger(id) || id < 1) throw Error('Invalid customer');
   const db = await database();
-  const customer = await db.collection('users').findOne({ id, role: { $in: ['dealer','mill'] } }, { projection: { _id:0, id:1, name:1, email:1, phone:1, address:1, role:1, status:1, dealer_code:1, mill_code:1, created_at:1, ...(actor.role==='admin'?{dealer_profile:1}:{}) } });
+  const customer = await db.collection('users').findOne({ id, role: { $in: ['dealer','mill'] }, status:{$in:['active','inactive']} }, { projection: { _id:0, id:1, name:1, email:1, phone:1, address:1, role:1, status:1, dealer_code:1, mill_code:1, created_at:1, ...(actor.role==='admin'?{dealer_profile:1}:{}) } });
   if (!customer) throw Error('Customer not found');
+  const assignment=actor.role==='admin'?await db.collection('marketer_assignments').find({customer_id:id},{projection:{_id:0}}).sort({assigned_at:-1}).toArray():[];
+  const original=actor.role==='admin'?await db.collection('users').findOne({id},{projection:{_id:0,introduced_by:1,introduced_at:1}}):null;
+  const mids=[...new Set([original?.introduced_by,...assignment.map(a=>a.marketer_id)].filter(Boolean))];
+  const marketers=actor.role==='admin'?await db.collection('users').find({id:{$in:mids}},{projection:{_id:0,id:1,name:1,employee_id:1}}).toArray():[];
+  if(actor.role==='admin')customer.marketer_reference={original,assignment,marketers};
   const party = await db.collection('parties').findOne({ user_id:id }, { projection:{id:1} });
   const scope = party ? { party_id:party.id } : { user_id:id };
   const [orders, invoices, payments, refunds, ledger] = await Promise.all([

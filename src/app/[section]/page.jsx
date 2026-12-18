@@ -1,5 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import Dashboard from '../../components/dashboard/Dashboard';
+import MarketerPortal from '../../components/marketer/MarketerPortal';
+import { marketerSummary } from '../../lib/marketer-queries';
 import { currentUser } from '../../lib/auth';
 import { dashboardData } from '../../lib/queries';
 import { erpSnapshot } from '../erp/actions';
@@ -14,8 +16,13 @@ export default async function SectionPage({ params }) {
   const user = await currentUser();
   if (!user) redirect('/');
 
+  if(user.role==='marketer'){
+    if(!['dashboard','users','customer-sales','profile'].includes(section))notFound();
+    return <MarketerPortal initial={await marketerSummary(user.id)} section={section}/>;
+  }
+  if(!['admin','moderator','dealer','mill'].includes(user.role))notFound();
   const staff = ['admin', 'moderator'].includes(user.role);
-  if (!(staff ? staffSections : customerSections).includes(section)) notFound();
+  if (!(staff ? [...staffSections,...(user.role==='admin'?['marketers']:[])] : customerSections).includes(section)) notFound();
 
   return (
     <Dashboard

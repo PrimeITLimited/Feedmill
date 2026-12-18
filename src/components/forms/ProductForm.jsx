@@ -1,4 +1,5 @@
 'use client';
+import { actionFeedback } from '../ui/action-feedback';
 import { Save as ActionSave } from 'lucide-react';
 import { FormActions, modalPrimary, useModalFormId } from '../ui/ModalForm';
 import { useState } from 'react';
@@ -27,9 +28,10 @@ export function ProductForm({ item, onDone }) {
   const fish = form.category_group !== 'Poultry & Cattle';
   async function submit(e) {
     e.preventDefault();
+    if(busy)return;
     setBusy(true);
     setError('');
-    const r = await saveProduct({
+    const r = await actionFeedback(()=>saveProduct({
       ...form,
       id: item?.id,
       price_tp_per_bag:
@@ -40,7 +42,7 @@ export function ProductForm({ item, onDone }) {
         Math.round(
           Number(form.price_mrp_per_kg) * Number(form.bag_size_kg) * 100,
         ) / 100,
-    });
+    }),{loading:'Saving product…',success:'Product saved'});
     setBusy(false);
     if (r.error) setError(r.error);
     else onDone();

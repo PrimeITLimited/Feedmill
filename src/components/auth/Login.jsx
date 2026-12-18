@@ -1,4 +1,5 @@
 'use client';
+import { actionFeedback } from '../ui/action-feedback';
 
 import { ArrowLeft, ArrowRight, LogIn, Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
@@ -23,9 +24,10 @@ export default function Login() {
       setStep(2);
       return;
     }
+    if(busy)return;
     setBusy(true);
     try {
-      const result = await login({ identifier, password });
+      const result = await actionFeedback(()=>login({ identifier, password }),{loading:'Signing in…',success:'Signed in successfully',failure:'Unable to sign in. Please try again.',reload:true});
       if (result.error) setMessage(result.error);
       else window.location.reload();
     } catch {
@@ -63,7 +65,7 @@ export default function Login() {
                   <button type="button" aria-label={show ? 'Hide password' : 'Show password'} onClick={() => setShow(!show)} className="absolute right-3 top-1/2 -translate-y-1/2 text-secondary dark:text-secondary">{show ? <EyeOff size={18} /> : <Eye size={18} />}</button>
                 </div>
                 <div className="text-right">
-                  <button type="button" onClick={async () => { try { setMessage((await forgotPassword()).error); } catch { setMessage('Please contact your administrator.'); } }} className="text-xs underline underline-offset-2">Forgot password?</button>
+                  <button type="button" onClick={async () => { try { setMessage((await actionFeedback(forgotPassword,{loading:'Checking account recovery…'})).error); } catch { setMessage('Please contact your administrator.'); } }} className="text-xs underline underline-offset-2">Forgot password?</button>
                 </div>
               </>
             )}

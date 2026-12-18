@@ -3,7 +3,7 @@ import { database } from '../../lib/db';
 import { requireUser } from '../../lib/auth';
 
 export async function getInvoiceOverview(value) {
-  const actor = await requireUser();
+  const actor = await requireUser(['admin','moderator','dealer','mill']);
   const id = Number(value);
   if (!Number.isSafeInteger(id) || id < 1) throw Error('Invalid invoice');
   const db = await database();

@@ -1,1 +1,14 @@
-[]
+[
+  {
+    "_id": "2026-12-18",
+    "business_date": "2026-12-18",
+    "parties": {},
+    "totals": {
+      "due_minor": 0,
+      "global_unadjusted_minor": 0,
+      "order_unadjusted_minor": 0,
+      "received_minor": 0,
+      "refunded_minor": 0
+    }
+  }
+]

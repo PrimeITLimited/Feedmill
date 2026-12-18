@@ -10,18 +10,20 @@ test('statistics tab and route are removed',()=>{
 });
 test('ERP search is permission-scoped and database-paginated',()=>{
   const source=read('app/erp/search.js');
-  assert.match(source,/requireUser\(\)/);
+  assert.match(source,/requireUser\(\['admin','moderator','dealer','mill'\]\)/);
   assert.match(source,/party_id = party\.id/);
   assert.match(source,/countDocuments\(filter\)/);
   assert.match(source,/\.skip\(\(current-1\)\*limit\)\.limit\(limit\)/);
-  assert.match(source,/const limit = 10/);
+  assert.match(source,/Number\(requestedLimit\)%5===0/);
 });
-test('invoice pages use searchable tables and refund requests are retired',()=>{
-  const source=read('components/operations/Operations.jsx');
-  for (const section of ['invoices','inventory','deliveries']) assert.match(source,new RegExp(`section=\\"${section}\\"`));
-  assert.match(source,/section==='reports'/);
-  assert.match(source,/dispatchOrder/);
-  assert.doesNotMatch(source,/confirmRefund/);
+test('current finance pages use searchable records and no payment verification/refund request workflow',()=>{
+  const source=read('components/operations/CoreFinance.jsx');
+  assert.match(source,/section="ledger"/);
+  assert.match(source,/section="payments"/);
+  const table=read('components/operations/RecordsTable.jsx');
+  assert.match(table,/searchErpRecords\(/);
+  assert.match(read('components/operations/InvoiceOverview.jsx'),/getInvoiceOverview/);
+  assert.doesNotMatch(source,/confirmRefund|verifyPayment|proposeRefund/);
 });
 test('order invoice due and payment badges use invoice allocations',()=>{
   const source=read('components/dashboard/OrderStatus.jsx');

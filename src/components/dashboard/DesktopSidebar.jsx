@@ -1,12 +1,13 @@
 'use client';
 import Image from 'next/image';
 import logo from '../assets/logoT.png';
+import { Spinner } from '../ui/Loading';
 import { useEffect, useState } from 'react';
 import { ChevronDown, PanelLeftClose, PanelLeftOpen, Wallet } from 'lucide-react';
 
 const FINANCE = ['deliveries', 'invoices', 'payments', 'ledger'];
 
-export default function DesktopSidebar({ navigate, notificationCounts, tab, tabs, collapsed = false, setCollapsed }) {
+export default function DesktopSidebar({ navigate, notificationCounts, tab, tabs, collapsed = false, setCollapsed, pendingTab = null }) {
   const wide = !collapsed;
   const [open, setOpen] = useState(true);
   useEffect(() => { if (FINANCE.includes(tab)) setOpen(true); }, [tab]);
@@ -18,10 +19,10 @@ export default function DesktopSidebar({ navigate, notificationCounts, tab, tabs
   const Item = ([id, name, Icon]) => {
     const active = tab === id;
     return (
-      <button key={id} title={name} aria-label={name} aria-current={active ? "page" : undefined} onClick={() => navigate(id)}
+      <button key={id} title={name} aria-label={name} aria-current={active ? "page" : undefined} aria-busy={pendingTab === id} disabled={pendingTab !== null} onClick={() => navigate(id)}
         className={`relative w-full h-11 rounded-xl px-3 flex items-center justify-center ${wide ? 'xl:justify-start' : ''} gap-3 text-[14px] transition-colors ${active ? 'bg-neutral/[0.05] text-foreground font-medium' : 'text-foreground/70 hover:bg-neutral/[0.04]'}`}>
         {active && <span className="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-full bg-foreground" />}
-        <Icon size={20} strokeWidth={1.75} className="shrink-0" />
+        {pendingTab === id ? <Spinner size={20}/> : <Icon size={20} strokeWidth={1.75} className="shrink-0" />}
         <span className={`${label} truncate`}>{name}</span>
         {!!notificationCounts[id] && (
           <span className={`${wide ? 'xl:static xl:ml-auto' : ''} absolute -top-0.5 -right-0.5 min-w-[20px] h-5 px-1.5 rounded-full bg-button-dark text-white text-[10px] font-semibold flex items-center justify-center`}>

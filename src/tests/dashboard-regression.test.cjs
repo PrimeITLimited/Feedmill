@@ -11,15 +11,16 @@ test('date helper handles missing and invalid values without calling replace on 
   assert.match(ui, /Number\.isNaN\(parsed\.getTime\(\)\)/);
 });
 
-test('sidebar has requested 12px corner radius', () => {
+test('sidebar retains responsive layout and rounded navigation items', () => {
   assert.match(
     read('components/dashboard/DesktopSidebar.jsx'),
-    /shadow-xl rounded-\[12px\] flex-col/,
+    /w-full h-11 rounded-xl px-3/,
   );
 });
 
 test('replica set configuration is documented without shipping secrets', () => {
-  const setup = fs.readFileSync(path.resolve(__dirname, '../../ERP_SETUP.md'), 'utf8');
-  assert.match(setup, /replicaSet=rs0/);
-  assert.match(setup, /MONGODB_DB=FeedMill/);
+  const setup = fs.readFileSync(path.resolve(__dirname, '../../Instructions/setup/ERP_SETUP.md'), 'utf8');
+  assert.match(setup, /MongoDB Atlas or a local replica set/);
+  assert.match(setup, /No manually guessed replica set parameter/);
+  assert.match(setup, /ERP_ALLOW_RESET=YES npm run seed:erp/);
 });

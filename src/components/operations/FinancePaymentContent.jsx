@@ -37,6 +37,6 @@ export default function FinancePaymentContent({ customer=false, amount, balances
         <label className="block text-sm">Reference<input required={customer} maxLength={150} className={`${inputStyle} mt-1`} value={reference} onChange={e=>setReference(e.target.value)}/></label></>}
         {refundMode&&<label className="block text-sm">Reason<textarea required minLength={8} className={`${inputStyle} mt-1`} value={reason} onChange={e=>setReason(e.target.value)}/></label>}
         </div>{refundMode&&<p className="text-xs text-secondary">Confirm only after the money has actually been returned to the customer.</p>}
-        </FormSection><FormActions formId={formId}><button disabled={busy||!Number(amount)||(order&&Number(amount)>max)} className={buttonStyle}><ActionWallet size={16}/>{refundMode?'Confirm refund returned':internal?'Apply credit':customer?'Record test payment':'Verify receipt'}</button></FormActions>
+        </FormSection><FormActions formId={formId}><button disabled={busy||!Number(amount)||(order&&Number(amount)>max)} className={buttonStyle}><ActionWallet size={16}/>{refundMode?'Confirm refund returned':internal?'Apply credit':customer?'Record test payment':'Record payment'}</button></FormActions>
       </form>);
 }

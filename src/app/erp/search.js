@@ -13,7 +13,7 @@ const asPlain = x => JSON.parse(JSON.stringify(x));
 
 /** Server-side, permission-scoped search. No browser-side filtering of a preloaded page. */
 export async function searchErpRecords({ section, query = '', page = 1, status = 'all', limit: requestedLimit = 5, sortBy = 'newest', customer = '' } = {}) {
-  const actor = await requireUser();
+  const actor = await requireUser(['admin','moderator','dealer','mill']);
   if (!SECTIONS.has(section)) throw Error('Unknown section');
   const staff = STAFF.includes(actor.role);
   if (!staff && ['deliveries','pending-payments','inventory','reports','users'].includes(section)) throw Error('Not authorized');
@@ -41,7 +41,7 @@ export async function searchErpRecords({ section, query = '', page = 1, status =
     if (term) filter.$or = [{ code: rx(term) }, { id: Number(term) || -1 }, { order_id: { $in: matchingOrderIds } }, { party_id: { $in: ids } }];
   } else if (section === 'payments') {
     filter.internal_allocation = {$ne:true};
-    collection = 'payments'; filter.erp = true;
+    collection = 'payments'; filter.erp = true; filter.status='processed';
     if (!staff) filter.party_id = party.id;
     if (term) filter.$or = [{ code: rx(term) }, { id: Number(term) || -1 }, { reference: rx(term) }, { order_id: { $in: matchingOrderIds } }, { party_id: { $in: ids } }];
   } else if (section === 'refunds') {
@@ -68,7 +68,7 @@ export async function searchErpRecords({ section, query = '', page = 1, status =
     }
     sort = { effective_at: -1, _id: -1 };
   } else if (section === 'users') {
-    collection = 'users'; filter.role = { $in: ['dealer','mill'] };
+    collection = 'users'; filter.role = { $in: ['dealer','mill'] }; filter.status={$in:['active','inactive']};
     if (term) filter.$or = [{ name: rx(term) }, { email: rx(term) }, { dealer_code: rx(term) }, { mill_code: rx(term) }, { id: Number(term) || -1 }];
   }
   if (staff && customer && collection !== 'stock_balances') {
@@ -86,7 +86,7 @@ export async function searchErpRecords({ section, query = '', page = 1, status =
     if(status !== 'sale') filter.$expr = {[status==='settled'?'$gte':'$lt']:[{$ifNull:['$allocated_minor',0]},'$total_minor']};
   }
   if(section==='refunds' && status==='processing') filter.status={$in:['pending','accepted']};
-  if (status !== 'all' && ['invoices','refunds','orders','payments'].includes(section)) {
+  if (status !== 'all' && ['invoices','refunds','orders'].includes(section)) {
     if (status !== 'due' && !(section === 'orders' && ['open','overview_open','overview_completed','overview_closed','remaining','dispatched','cancelled_goods'].includes(status)) && !(section==='invoices' && ['sale','settled','outstanding','ready_to_deliver','dispatched','delivered'].includes(status)) && !(section==='refunds' && status==='processing') && section !== 'deliveries') filter.status = String(status).slice(0,30);
   }
   const col = db.collection(collection);
@@ -155,7 +155,7 @@ export async function searchErpRecords({ section, query = '', page = 1, status =
 
 /** Fetch the complete selected order on demand; never depend on the dashboard's first page. */
 export async function getOperationalOrder(orderId) {
-  const actor = await requireUser();
+  const actor = await requireUser(['admin','moderator','dealer','mill']);
   if (!STAFF.includes(actor.role)) throw Error('Not authorized');
   const id = Number(orderId);
   if (!Number.isSafeInteger(id) || id < 1) throw Error('Invalid order');
@@ -211,7 +211,7 @@ export async function getPaymentContextForOrder(orderId) {
 
 /** Read-only order overview, scoped to the authenticated customer or staff. */
 export async function getOrderOverview(orderId) {
-  const actor = await requireUser();
+  const actor = await requireUser(['admin','moderator','dealer','mill']);
   const id = Number(orderId);
   if (!Number.isSafeInteger(id) || id < 1) throw Error('Invalid order');
   const db = await database();

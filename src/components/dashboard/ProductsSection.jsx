@@ -1,4 +1,5 @@
 'use client';
+import { GridSkeleton } from '../ui/Loading';
 import { ShoppingCart as ActionShoppingCart } from 'lucide-react';
 import { useState } from 'react';
 import { Pencil, Trash2, Package, Plus, Minus, X, ShoppingCart, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -66,6 +67,6 @@ function CustomerCatalog({ catalog, loading, error, openProduct, setModal, onPag
   </>;
 }
 function CatalogGrid({ catalog, loading, error, openProduct, setModal, onPage, admin, cart = {}, ready, add }) {
-  return <><div aria-busy={loading}>{error ? <p role="alert" className="text-danger text-sm">{error}</p> : loading ? <p className="text-muted py-10 text-center">Loading products…</p> : catalog.products.length ? <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">{catalog.products.map(p => <ProductCard key={p.id} {...{p, admin, openProduct, setModal, ready, add}} selected={cart[p.id]} full={Object.keys(cart).length >= 50}/>)}</div> : <Empty message="No matching products."/>}</div></>;
+  return <><div aria-busy={loading}>{error ? <p role="alert" className="text-danger text-sm">{error}</p> : loading ? <GridSkeleton/> : catalog.products.length ? <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">{catalog.products.map(p => <ProductCard key={p.id} {...{p, admin, openProduct, setModal, ready, add}} selected={cart[p.id]} full={Object.keys(cart).length >= 50}/>)}</div> : <Empty message="No matching products."/>}</div></>;
 }
 export default function ProductsSection(props) { return props.admin ? <CatalogGrid {...props}/> : <CustomerCatalog {...props}/>; }

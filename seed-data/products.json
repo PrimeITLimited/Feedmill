@@ -16,11 +16,12 @@
     "price_tp_per_bag": 370,
     "price_mrp_per_bag": 420,
     "price_cents": 37000,
-    "stock": 1178,
-    "stock_units": 1178,
+    "stock": 633,
+    "stock_units": 633,
     "status": "active",
     "form": null,
-    "created_at": "2026-10-25T12:00:00Z"
+    "created_at": "2026-10-01T05:00:00.000Z",
+    "base_commission_per_kg": 5
   },
   {
     "id": 2,
@@ -39,11 +40,12 @@
     "price_tp_per_bag": 780,
     "price_mrp_per_bag": 880,
     "price_cents": 78000,
-    "stock": 1250,
-    "stock_units": 1250,
+    "stock": 893,
+    "stock_units": 893,
     "status": "active",
     "form": null,
-    "created_at": "2026-10-25T12:00:00Z"
+    "created_at": "2026-10-01T05:00:00.000Z",
+    "base_commission_per_kg": 5
   },
   {
     "id": 3,
@@ -62,11 +64,12 @@
     "price_tp_per_bag": 1025,
     "price_mrp_per_bag": 1150,
     "price_cents": 102500,
-    "stock": 1087,
-    "stock_units": 1087,
+    "stock": 323,
+    "stock_units": 323,
     "status": "active",
     "form": null,
-    "created_at": "2026-10-25T12:00:00Z"
+    "created_at": "2026-10-01T05:00:00.000Z",
+    "base_commission_per_kg": 5
   },
   {
     "id": 4,
@@ -85,11 +88,12 @@
     "price_tp_per_bag": 1720,
     "price_mrp_per_bag": 1920,
     "price_cents": 172000,
-    "stock": 1239,
-    "stock_units": 1239,
+    "stock": 115,
+    "stock_units": 115,
     "status": "active",
     "form": null,
-    "created_at": "2026-10-25T12:00:00Z"
+    "created_at": "2026-10-01T05:00:00.000Z",
+    "base_commission_per_kg": 5
   },
   {
     "id": 5,
@@ -108,11 +112,12 @@
     "price_tp_per_bag": 2250,
     "price_mrp_per_bag": 2500,
     "price_cents": 225000,
-    "stock": 1246,
-    "stock_units": 1246,
+    "stock": 261,
+    "stock_units": 261,
     "status": "active",
     "form": null,
-    "created_at": "2026-10-25T12:00:00Z"
+    "created_at": "2026-10-01T05:00:00.000Z",
+    "base_commission_per_kg": 5
   },
   {
     "id": 6,
@@ -131,11 +136,12 @@
     "price_tp_per_bag": 470,
     "price_mrp_per_bag": 520,
     "price_cents": 47000,
-    "stock": 1357,
-    "stock_units": 1357,
+    "stock": 341,
+    "stock_units": 341,
     "status": "active",
     "form": null,
-    "created_at": "2026-10-25T12:00:00Z"
+    "created_at": "2026-10-01T05:00:00.000Z",
+    "base_commission_per_kg": 5
   },
   {
     "id": 7,
@@ -154,11 +160,12 @@
     "price_tp_per_bag": 980,
     "price_mrp_per_bag": 1080,
     "price_cents": 98000,
-    "stock": 1328,
-    "stock_units": 1328,
+    "stock": 407,
+    "stock_units": 407,
     "status": "active",
     "form": null,
-    "created_at": "2026-10-25T12:00:00Z"
+    "created_at": "2026-10-01T05:00:00.000Z",
+    "base_commission_per_kg": 5
   },
   {
     "id": 8,
@@ -177,11 +184,12 @@
     "price_tp_per_bag": 1275,
     "price_mrp_per_bag": 1400,
     "price_cents": 127500,
-    "stock": 1145,
-    "stock_units": 1145,
+    "stock": 473,
+    "stock_units": 473,
     "status": "active",
     "form": null,
-    "created_at": "2026-10-25T12:00:00Z"
+    "created_at": "2026-10-01T05:00:00.000Z",
+    "base_commission_per_kg": 5
   },
   {
     "id": 9,
@@ -200,11 +208,12 @@
     "price_tp_per_bag": 2120,
     "price_mrp_per_bag": 2320,
     "price_cents": 212000,
-    "stock": 1308,
-    "stock_units": 1308,
+    "stock": 916,
+    "stock_units": 916,
     "status": "active",
     "form": null,
-    "created_at": "2026-10-25T12:00:00Z"
+    "created_at": "2026-10-01T05:00:00.000Z",
+    "base_commission_per_kg": 5
   },
   {
     "id": 10,
@@ -223,11 +232,12 @@
     "price_tp_per_bag": 2750,
     "price_mrp_per_bag": 3000,
     "price_cents": 275000,
-    "stock": 1130,
-    "stock_units": 1130,
+    "stock": 870,
+    "stock_units": 870,
     "status": "active",
     "form": null,
-    "created_at": "2026-10-25T12:00:00Z"
+    "created_at": "2026-10-01T05:00:00.000Z",
+    "base_commission_per_kg": 5
   },
   {
     "id": 11,
@@ -246,11 +256,12 @@
     "price_tp_per_bag": 570,
     "price_mrp_per_bag": 620,
     "price_cents": 57000,
-    "stock": 1265,
-    "stock_units": 1265,
+    "stock": 322,
+    "stock_units": 322,
     "status": "active",
     "form": null,
-    "created_at": "2026-10-25T12:00:00Z"
+    "created_at": "2026-10-01T05:00:00.000Z",
+    "base_commission_per_kg": 5
   },
   {
     "id": 12,
@@ -269,11 +280,12 @@
     "price_tp_per_bag": 1180,
     "price_mrp_per_bag": 1280,
     "price_cents": 118000,
-    "stock": 1288,
-    "stock_units": 1288,
+    "stock": 357,
+    "stock_units": 357,
     "status": "active",
     "form": null,
-    "created_at": "2026-10-25T12:00:00Z"
+    "created_at": "2026-10-01T05:00:00.000Z",
+    "base_commission_per_kg": 5
   },
   {
     "id": 13,
@@ -292,11 +304,12 @@
     "price_tp_per_bag": 1525,
     "price_mrp_per_bag": 1650,
     "price_cents": 152500,
-    "stock": 1170,
-    "stock_units": 1170,
+    "stock": 607,
+    "stock_units": 607,
     "status": "active",
     "form": "Pellet",
-    "created_at": "2026-10-25T12:00:00Z"
+    "created_at": "2026-10-01T05:00:00.000Z",
+    "base_commission_per_kg": 5
   },
   {
     "id": 14,
@@ -315,11 +328,12 @@
     "price_tp_per_bag": 2520,
     "price_mrp_per_bag": 2720,
     "price_cents": 252000,
-    "stock": 1142,
-    "stock_units": 1142,
+    "stock": 358,
+    "stock_units": 358,
     "status": "active",
     "form": "Pellet",
-    "created_at": "2026-10-25T12:00:00Z"
+    "created_at": "2026-10-01T05:00:00.000Z",
+    "base_commission_per_kg": 5
   },
   {
     "id": 15,
@@ -338,11 +352,12 @@
     "price_tp_per_bag": 3250,
     "price_mrp_per_bag": 3500,
     "price_cents": 325000,
-    "stock": 1326,
-    "stock_units": 1326,
+    "stock": 406,
+    "stock_units": 406,
     "status": "active",
     "form": "Pellet",
-    "created_at": "2026-10-25T12:00:00Z"
+    "created_at": "2026-10-01T05:00:00.000Z",
+    "base_commission_per_kg": 5
   },
   {
     "id": 16,
@@ -361,11 +376,12 @@
     "price_tp_per_bag": 670,
     "price_mrp_per_bag": 720,
     "price_cents": 67000,
-    "stock": 1270,
-    "stock_units": 1270,
+    "stock": 194,
+    "stock_units": 194,
     "status": "active",
     "form": "Pellet",
-    "created_at": "2026-10-25T12:00:00Z"
+    "created_at": "2026-10-01T05:00:00.000Z",
+    "base_commission_per_kg": 5
   },
   {
     "id": 17,
@@ -384,11 +400,12 @@
     "price_tp_per_bag": 1380,
     "price_mrp_per_bag": 1480,
     "price_cents": 138000,
-    "stock": 1312,
-    "stock_units": 1312,
+    "stock": 963,
+    "stock_units": 963,
     "status": "active",
     "form": "Pellet",
-    "created_at": "2026-10-25T12:00:00Z"
+    "created_at": "2026-10-01T05:00:00.000Z",
+    "base_commission_per_kg": 5
   },
   {
     "id": 18,
@@ -407,11 +424,12 @@
     "price_tp_per_bag": 1775,
     "price_mrp_per_bag": 1900,
     "price_cents": 177500,
-    "stock": 1211,
-    "stock_units": 1211,
+    "stock": 499,
+    "stock_units": 499,
     "status": "active",
     "form": "Pellet",
-    "created_at": "2026-10-25T12:00:00Z"
+    "created_at": "2026-10-01T05:00:00.000Z",
+    "base_commission_per_kg": 5
   },
   {
     "id": 19,
@@ -430,11 +448,12 @@
     "price_tp_per_bag": 2920,
     "price_mrp_per_bag": 3120,
     "price_cents": 292000,
-    "stock": 1231,
-    "stock_units": 1231,
+    "stock": 746,
+    "stock_units": 746,
     "status": "active",
     "form": "Pellet",
-    "created_at": "2026-10-25T12:00:00Z"
+    "created_at": "2026-10-01T05:00:00.000Z",
+    "base_commission_per_kg": 5
   },
   {
     "id": 20,
@@ -453,10 +472,11 @@
     "price_tp_per_bag": 3750,
     "price_mrp_per_bag": 4000,
     "price_cents": 375000,
-    "stock": 1121,
-    "stock_units": 1121,
+    "stock": 713,
+    "stock_units": 713,
     "status": "active",
     "form": "Pellet",
-    "created_at": "2026-10-25T12:00:00Z"
+    "created_at": "2026-10-01T05:00:00.000Z",
+    "base_commission_per_kg": 5
   }
 ]

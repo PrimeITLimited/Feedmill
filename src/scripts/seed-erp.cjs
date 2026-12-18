@@ -1,58 +1,85 @@
-/** Fresh demo initialization. Explicit --reset required. Never run against live data. */
+// Reset or initialize the configured application database from editable fixtures.
+// Run only from a trusted maintenance terminal. Back up and stop writers first.
 const { MongoClient } = require('mongodb');
-const { syncCounters } = require('../lib/id-counters.cjs');
 const bcrypt = require('bcryptjs');
-const { rebuildDailyFinancials } = require('./seed-daily-financials.cjs');
-const fs = require('fs');
-const path = require('path');
-require('dotenv').config({ path: '.env.local' });
-const base = path.resolve(__dirname, '../../seed-data');
-const collections = ['users','parties','locations','products','orders','order_items','invoices','payments','ledger_entries','stock_balances','stock_movements','activity_events','import_batches','audit_logs','notification_read_states','refunds','counters'];
-async function main() {
-  if (!process.argv.includes('--reset')) throw Error('This script deletes all ERP data. Explicitly pass --reset after taking a backup.');
-  if (process.env.ERP_ALLOW_RESET !== 'YES') throw Error('Set ERP_ALLOW_RESET=YES in the environment to authorize reset.');
-  const password = process.env.ERP_SEED_PASSWORD;
-  if (!password || password.length < 12) throw Error('ERP_SEED_PASSWORD must be set to at least 12 characters');
-  const uri = process.env.MONGODB_URI;
-  if (!uri) throw Error('MONGODB_URI is required');
-  const client = new MongoClient(uri);
-  await client.connect();
-  try {
-    const db = client.db(process.env.MONGODB_DB || 'feedmill');
-    const hello = await db.admin().command({ hello: 1 });
-    if (!hello.setName && hello.msg !== 'isdbgrid') throw Error('ERP requires MongoDB replica set (rs0)');
-    for(const idx of await db.collection('users').indexes().catch(e=>{if(e.code===26)return [];throw e;})) if(idx.key.email===1 && !idx.partialFilterExpression) await db.collection('users').dropIndex(idx.name);
-    for (const name of collections) await db.collection(name).deleteMany({});
-    const date = new Date().toISOString();
-    const hash = await bcrypt.hash(password, 12);
-    for (const name of ['users','parties','locations','products','stock_balances','stock_movements','orders','order_items','invoices','payments','ledger_entries','activity_events','import_batches','audit_logs','notification_read_states','refunds']) {
-      const file = path.join(base, `${name}.json`);
-      const docs = (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : []).map(row => {
-        const x = JSON.parse(JSON.stringify(row));
-        for (const [k,v] of Object.entries(x)) if (v === '__SEED_DATE__') x[k] = date;
-        if(name==='invoices') Object.assign(x,{delivery_status:'ready_to_deliver',delivery_destination:'',vehicle_type:'',vehicle_number:'',authorized_person_name:'',authorized_person_designation:'',tp_cost_minor:null,dispatched_at:null,dispatched_by:null,delivered_at:null,delivered_by:null,...x});
-        if (name === 'users') { x.password_hash = hash; if(!x.email) x.email=null; }
-        return x;
-      });
-      if (docs.length) await db.collection(name).insertMany(docs);
-      console.log(`${name}: ${docs.length}`);
-    }
-    const indexes = [
-      ['users',{id:1},{unique:true}],['users',{username:1},{unique:true}],['users',{email:1},{unique:true,partialFilterExpression:{email:{$type:'string'}}}],
-      ['users',{dealer_code:1},{unique:true,partialFilterExpression:{dealer_code:{$type:'string'}}}],
-      ['parties',{id:1},{unique:true}],['parties',{user_id:1},{unique:true}],['parties',{code:1},{unique:true}],
-      ['locations',{code:1},{unique:true}],['products',{id:1},{unique:true}],['products',{sku:1},{unique:true}],
-      ['orders',{id:1},{unique:true}],['orders',{order_code:1},{unique:true}],
-      ['order_items',{id:1},{unique:true}],['invoices',{id:1},{unique:true}],['invoices',{code:1},{unique:true}],
-      ['payments',{id:1},{unique:true}],['refunds',{id:1},{unique:true}],['refunds',{user_id:1,created_at:-1},{}],['ledger_entries',{posting_key:1},{unique:true}],
-      ['stock_balances',{location_code:1,product_id:1},{unique:true}],
-      ['ledger_entries',{party_id:1,effective_at:1},{}],['invoices',{party_id:1,posted_at:-1},{}],['invoices',{delivery_status:1,posted_at:-1},{}],
-      ['payments',{party_id:1,created_at:-1},{}],['stock_movements',{product_id:1,created_at:-1},{}],
-    ];
-    for (const [name,key,options] of indexes) await db.collection(name).createIndex(key,options);
-    await syncCounters(db, { apply: true });
-    await rebuildDailyFinancials(client, db);
-    console.log('ERP demo reset complete. Accounts use ERP_SEED_PASSWORD. Replace all demo product prices before production.');
-  } finally { await client.close(); }
+const { schema, ensureSchema } = require('./schema-v2.cjs');
+const { readSeed, validateSeed, needsSeedPassword, makeSeed } = require('./validate-seed-v2.cjs');
+
+function seedOptions(args, env) {
+  const name = env.MONGODB_DB;
+  if (!name || !name.trim() || /^(admin|local|config)$/i.test(name))
+    throw Error('Set MONGODB_DB to your application database (not a MongoDB system database).');
+  if (!env.MONGODB_URI) throw Error('Set MONGODB_URI.');
+  if (args.length !== 1 || !['--fresh', '--reset'].includes(args[0]))
+    throw Error('Select exactly one mode: --fresh or --reset.');
+  const reset = args[0] === '--reset';
+  if (reset && env.ERP_ALLOW_RESET !== 'YES')
+    throw Error('Set ERP_ALLOW_RESET=YES to authorize replacing the configured database records.');
+  return { name, reset };
 }
-main().catch(e => { console.error(e.message); process.exitCode=1; });
+
+async function assertEmpty(db, session) {
+  for (const name of Object.keys(schema)) {
+    if (await db.collection(name).findOne({}, { projection: { _id: 1 }, session }))
+      throw Error('Collection ' + name + ' already contains records. Use ERP_ALLOW_RESET=YES npm run seed:erp to replace existing records.');
+  }
+}
+
+// The same transaction handles all deletes and inserts, so an invalid insert
+// does not leave the application with partially replaced data.
+async function writeSeed(db, session, data, reset) {
+  await session.withTransaction(async () => {
+    if (reset) {
+      for (const col of Object.keys(schema)) await db.collection(col).deleteMany({}, { session });
+    } else {
+      await assertEmpty(db, session);
+    }
+    for (const [col, docs] of Object.entries(data)) {
+      if (docs.length) await db.collection(col).insertMany(docs, { session, ordered: true });
+    }
+  }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });
+}
+
+async function main() {
+  require('dotenv').config({ path: '.env.local' });
+  const { name, reset } = seedOptions(process.argv.slice(2), process.env);
+  const fixtures = readSeed();
+  validateSeed(fixtures);
+  let hash;
+  if (needsSeedPassword(fixtures)) {
+    const password = process.env.ERP_SEED_PASSWORD;
+    if (!password || Buffer.byteLength(password) > 72)
+      throw Error('Set ERP_SEED_PASSWORD (nonempty, at most 72 bytes) for users with the seed password marker.');
+    hash = await bcrypt.hash(password, 12);
+  }
+  const data = makeSeed(fixtures, hash);
+  const client = new MongoClient(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
+  try {
+    await client.connect();
+    const db = client.db(name);
+    const hello = await db.admin().command({ hello: 1 });
+    if (!hello.setName && hello.msg !== 'isdbgrid') throw Error('Use MongoDB Atlas or a local replica set.');
+    if (!reset) await assertEmpty(db);
+    // Use the same existing schema preparation policy for every database name.
+    // Preserve unrelated collections and pre-existing validators.
+    await ensureSchema(db);
+    console.log((reset ? 'RESET' : 'INITIALIZE') + ' ' + db.databaseName + ' from seed-data/');
+    const session = client.startSession();
+    try {
+      await writeSeed(db, session, data, reset);
+    } finally {
+      await session.endSession();
+    }
+    for (const [col, docs] of Object.entries(data)) {
+      const n = await db.collection(col).countDocuments();
+      if (n !== docs.length) throw Error('Seed count mismatch: ' + col + ' (expected ' + docs.length + ', got ' + n + ')');
+      console.log(col + ': ' + n);
+    }
+    console.log('PASS: MongoDB seed complete in ' + name + '.');
+  } finally {
+    await client.close();
+  }
+}
+
+if (require.main === module) main().catch(e => { console.error('FAIL', e.message); process.exitCode = 1; });
+module.exports = { seedOptions, assertEmpty, writeSeed };

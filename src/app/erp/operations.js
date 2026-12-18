@@ -35,7 +35,7 @@ async function allocatePartyReceipts(db, session, partyId, actorId, orderId) {
 }
 
 /** Staff may receive any amount, even before a customer has placed an order. */
-async function recordScopedPayment(input, orderId = null, internal = false, requestId = null, simulated = false) {
+async function recordScopedPayment(input, orderId = null, internal = false, simulated = false) {
   return done(async () => {
     if (simulated && (process.env.NODE_ENV !== 'development')) throw Error('Test payments are available only in development mode');
     const actor = await requireUser(simulated ? ['dealer','mill'] : internal ? [...staff,'dealer','mill'] : staff), db = await database();
@@ -59,10 +59,6 @@ async function recordScopedPayment(input, orderId = null, internal = false, requ
         if(amount>Math.max(0,order.total_cents-funded)) throw Error('Payment exceeds remaining order payable');
         await db.collection('orders').updateOne({_id:order._id},{$set:{paid_cents:funded+amount},$inc:{payment_revision:1}},{session});
       }
-      if (requestId) {
-        const claimed = await db.collection('payments').updateOne({id:requestId,party_id:partyId,order_id:orderId,status:'pending_verification',payment_source:'customer_request',amount_minor:amount,method,reference:input.reference},{$set:{status:'processed',verified_by:actor.id,verified_at:new Date(),unallocated_minor:amount}},{session});
-        if(claimed.modifiedCount!==1) throw Error('Payment request changed or already reviewed');
-      }
       const sources = [];
       if (internal) {
         if (!orderId) throw Error('Order required');
@@ -78,8 +74,8 @@ async function recordScopedPayment(input, orderId = null, internal = false, requ
         }
         if (left) throw Error('Insufficient global credit');
       }
-      paymentId = requestId || await nextId('payments', session);
-      if (!requestId) await db.collection('payments').insertOne({
+      paymentId = await nextId('payments', session);
+      await db.collection('payments').insertOne({
         id: paymentId, code: `${internal?'ALLOC':'MR'}-${String(paymentId).padStart(8,'0')}`,
         party_id: party.id, user_id: party.user_id,
         order_id: orderId, payment_scope: orderId ? 'order' : 'global', payment_source: internal?'internal_credit':simulated?'development_simulation':'admin', internal_allocation:internal, source_receipts:sources, transferred_minor:internal?amount:0, amount_cents: internal?0:amount, amount_minor: internal?0:amount, unallocated_minor: amount,
@@ -88,9 +84,9 @@ async function recordScopedPayment(input, orderId = null, internal = false, requ
       }, { session });
       if (!internal) await postLedger({ partyId: party.id, sourceType: 'payment', sourceId: paymentId, kind: 'payment', amountMinor: -amount, actorId: actor.id, session, key: `payment:${paymentId}:credit` });
       await allocatePartyReceipts(db, session, party.id, actor.id, orderId);
-      await audit(actor.id, internal?'allocate global credit':simulated?'simulate payment':'verify', 'payment', paymentId, session);
+      await audit(actor.id, internal?'allocate global credit':simulated?'simulate payment':'record', 'payment', paymentId, session);
       await updateDailyFinancials(db,session,party.id,{received:internal?0:amount});
-      await erpEvent({ type: internal?'payment.credit_allocated':'payment.verified', entityType: 'payment', entityId: paymentId, partyId: party.id, actorId: actor.id, session });
+      await erpEvent({ type: internal?'payment.credit_allocated':'payment.recorded', entityType: 'payment', entityId: paymentId, partyId: party.id, actorId: actor.id, session });
     });
     return { paymentId };
   });
@@ -160,17 +156,18 @@ export async function refundUnadjustedPayment(input) {
       if (amount > available) throw Error('Refund exceeds available credit');
       // Consume unapplied receipt funds so later invoice allocation cannot reuse refunded money.
       let left = amount;
+      const reserved_receipts=[];
       const receipts = await db.collection('payments').find({ party_id: partyId, order_id: null, erp: true, status: 'processed', unallocated_minor: { $gt: 0 } }, { session }).sort({ id: 1 }).toArray();
       for (const receipt of receipts) {
         const use = Math.min(left, receipt.unallocated_minor);
         if (!use) break;
         const result = await db.collection('payments').updateOne({ id: receipt.id, unallocated_minor: { $gte: use } }, { $inc: { unallocated_minor: -use } }, { session });
         if (result.modifiedCount !== 1) throw Error('Receipt changed; please retry');
-        left -= use;
+        left -= use; reserved_receipts.push({payment_id:receipt.id,amount_minor:use});
       }
       if (left) throw Error('Credit receipts do not cover refund; reconcile account');
       refundId = await nextId('refunds', session);
-      await db.collection('refunds').insertOne({ id: refundId, code: `REF-${String(refundId).padStart(8,'0')}`, party_id: partyId, user_id: party.user_id, order_id: null, amount_minor: amount, reason, method, reference: String(input.reference || '').trim(), status: 'refunded', created_at: new Date(), refunded_at: new Date(), created_by: actor.id, confirmed_by: actor.id }, { session });
+      await db.collection('refunds').insertOne({ id: refundId, code: `REF-${String(refundId).padStart(8,'0')}`, party_id: partyId, user_id: party.user_id, order_id: null, amount_minor: amount, reason, method, reference: String(input.reference || '').trim(), status: 'refunded', created_at: new Date(), refunded_at: new Date(), created_by: actor.id, confirmed_by: actor.id, reserved_receipts }, { session });
       await postLedger({ partyId, sourceType: 'refund', sourceId: refundId, kind: 'refund', amountMinor: amount, actorId: actor.id, session, key: `refund:${refundId}:debit` });
       await updateDailyFinancials(db,session,partyId,{refunded:amount});
       await audit(actor.id, 'refund', 'refund', refundId, session);
@@ -180,7 +177,7 @@ export async function refundUnadjustedPayment(input) {
   });
 }
 
-/** Customer claims are not receipts until staff verifies external funds. */
+/** Development-only payment simulation; not a real payment gateway. */
 export async function submitCustomerPayment(input) {
   return done(async()=>{
     if(process.env.NODE_ENV !== 'development') throw Error('Test payments are available only in development mode');
@@ -188,21 +185,8 @@ export async function submitCustomerPayment(input) {
     const method=String(input.method||''), reference=String(input.reference||'').trim();
     if(!customerMethods.includes(method)||!reference||reference.length>150) throw Error('Enter a valid non-cash payment method and reference');
     const party=await partyForUser(actor);
-    const result=await recordScopedPayment({party_id:party.id,amount:input.amount,method,reference},input.order_id==null?null:idOf(input.order_id),false,null,true);
+    const result=await recordScopedPayment({party_id:party.id,amount:input.amount,method,reference},input.order_id==null?null:idOf(input.order_id),false,true);
     if(result.error) throw Error(result.error);
     return result;
   });
-}
-export async function reviewCustomerPayment(input){
-  const actor=await requireUser(staff),db=await database(),id=idOf(input.payment_id);
-  if(input.approve!==true) return done(async()=>{
-    await withTransaction(async session=>{
-      const r=await db.collection('payments').updateOne({id,status:'pending_verification',payment_source:'customer_request'},{$set:{status:'rejected',reviewed_by:actor.id,reviewed_at:new Date()}},{session});
-      if(r.modifiedCount!==1) throw Error('Request already reviewed');
-      await audit(actor.id,'reject payment request','payment',id,session);
-    });return {};
-  });
-  const p=await db.collection('payments').findOne({id,status:'pending_verification',payment_source:'customer_request'});
-  if(!p) return {error:'Request already reviewed'};
-  return recordScopedPayment({party_id:p.party_id,amount:p.amount_minor/100,method:p.method,reference:p.reference},p.order_id??null,false,id);
 }

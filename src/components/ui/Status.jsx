@@ -21,7 +21,7 @@ export function Status({ value }) {
     <span
       className={`inline-flex rounded-full px-3 py-1 text-[11px] font-bold capitalize ${colors[value] || colors.pending}`}
     >
-      {value}
+      {String(value||'').replaceAll('_',' ')}
     </span>
   );
 }

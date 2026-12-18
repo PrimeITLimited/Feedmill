@@ -2,6 +2,7 @@ import { paymentBalances } from './payment-balances';
 import 'server-only';
 import { database, plain } from './db';
 export async function dashboardData(user) {
+  if(!['admin','moderator','dealer','mill'].includes(user.role))throw Error('Not authorized');
   const d = await database();
   const admin = ['admin', 'moderator'].includes(user.role);
   const [productStats, usersAll, ordersAll, paymentsAll, itemsAll] =
@@ -12,7 +13,7 @@ export async function dashboardData(user) {
       d
         .collection('users')
         .find(
-          { role: { $in: ['dealer', 'mill', 'moderator'] } },
+          { role: { $in: ['dealer', 'mill', 'moderator'] },status:{$in:['active','inactive']} },
           { projection: { password_hash: 0, dealer_profile: 0, photo: 0 } },
         )
         .sort({ id: 1 })
@@ -27,7 +28,7 @@ export async function dashboardData(user) {
         .find({status:{$nin:['pending_verification','rejected']},...(admin?{}:{user_id:user.id})})
         .sort({ created_at: -1, id: -1 })
         .toArray(),
-      d.collection('order_items').find({}, admin ? {} : {projection:{original_price_cents:0}}).toArray(),
+      admin ? d.collection('order_items').find({}).toArray() : d.collection('order_items').aggregate([{$lookup:{from:'orders',localField:'order_id',foreignField:'id',as:'own_order'}},{$match:{'own_order.user_id':user.id}},{$unset:['own_order','original_price_cents']}]).toArray(),
     ]);
   const invoiceByOrder = new Map();
   const invoiceDocs = await d.collection('invoices').find(admin ? { status: 'posted' } : { status: 'posted', user_id: user.id }).toArray();

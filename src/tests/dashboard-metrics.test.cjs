@@ -15,7 +15,8 @@ test('customer count includes dealers and mills, not staff', () => {
 
 test('categories distinguish feed types inside a broad group', () => {
   const source = read('lib/queries.js');
-  assert.match(source, /p\.type_species\s*\|\|\s*p\.species/);
+  assert(source.includes("group: { $ifNull: ['$category_group'"));
+  assert(source.includes("species: { $ifNull: ['$type_species', { $ifNull: ['$species', ''] }]"));
 });
 
 test('customer and staff see their own relevant overview metrics', () => {
